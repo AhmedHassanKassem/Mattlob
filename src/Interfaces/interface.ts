@@ -19,17 +19,16 @@ export interface IPreviousDesignation {
   to_year?: number;
 }
 export interface ICandidate {
-  full_name: string;
-  userTypeId: number;
+  Name: string;
   CV_Attach: ICVAttach;
-  account_email: string;
-  account_password: string;
-  mobile: string;
+  email: string;
+  Password: string;
+  Mobile: string;
   Working_From_Month?: number;
   Working_From_Year?: number;
   Working_To_Year?: string;
   isPresent?: boolean;
-  country_id: number;
+  roleId: number;
   Experience_Year: number;
   Experience_Month: number;
   Is_Permentant: boolean;

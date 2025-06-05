@@ -30,14 +30,14 @@ import type {
 } from "../../Interfaces/interface";
 import { Link } from "react-router-dom";
 const Register = () => {
-  pdfjs.GlobalWorkerOptions.workerSrc = "http://mattlob1-001-site1.jtempurl.com/static/pdf.worker.mjs";
+  pdfjs.GlobalWorkerOptions.workerSrc = "http://magedzz-001-site4.anytempurl.com/static/pdf.worker.mjs";
   const [phoneNumber, setPhoneNumber] = useState("+20");
   const [toYearDisabled, setToYearDisabled] = useState(false);
   const [success, setIsSuccess] = useState(false);
   const [notifyPeriod, setNotifyPeriod] = useState<INotifyPeriod[]>([]);
   const [grades, setGrades] = useState<IGrade[]>([]);
   const [eduTypes, setEduTypes] = useState<IEduType[]>([]);
-  const [countries, setCountries] = useState<ICountry[]>([]);
+  // const [countries, setCountries] = useState<ICountry[]>([]);
   const [tab, setTab] = useState("personal");
   const [prevDes, setPrevDes] = useState(false);
   const months = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
@@ -64,17 +64,16 @@ const Register = () => {
     },
   ]);
   const [candiForm, setCandiForm] = useState<ICandidate>({
-    full_name: "",
-    userTypeId: 1,
+    Name: "",
     CV_Attach: cvAttach!,
-    account_email: "",
-    account_password: "",
-    mobile: "",
+    email: "",
+    Password: "",
+    Mobile: "",
     Working_From_Month: 0,
     Working_From_Year: 0,
     Working_To_Year: "",
     isPresent: false,
-    country_id: 0,
+    roleId : 0,
     Experience_Year: 0,
     Experience_Month: 0,
     Is_Permentant: false,
@@ -114,7 +113,7 @@ const Register = () => {
 
     if (name == "mobile") {
       setPhoneNumber(value);
-      setValue("mobile", value);
+      setValue("Mobile", value);
     }
     setCandiForm({
       ...candiForm,
@@ -262,7 +261,7 @@ const Register = () => {
   };
   const submit = async (data: ICandidate) => {
     try {
-      data.userTypeId = 1;
+      data.roleId = 1;
       console.log(candiForm);
       const updatedPrev: IPreviousDesignation[] = prevDesForm.map(item => {
         const { id_previous, ...rest } = item;
@@ -498,12 +497,12 @@ const Register = () => {
       setNotifyPeriod(res.data);
     }
   };
-  const getCountries = async () => {
-    const res = await axiosInst.get(`/api/Country/GetAllCountries`);
-    if (res) {
-      setCountries(res.data);
-    }
-  };
+  // const getCountries = async () => {
+  //   const res = await axiosInst.get(`/api/Country/GetAllCountries`);
+  //   if (res) {
+  //     setCountries(res.data);
+  //   }
+  // };
   const getGrades = async () => {
     const res = await axiosInst.get(`/api/Grad/GetAllGrades`);
     if (res) {
@@ -513,7 +512,7 @@ const Register = () => {
   useEffect(() => {
     getEduTypes();
     getNotifyPeriod();
-    getCountries();
+    // getCountries();
     getGrades();
   }, [skills]);
   // const addPrevDes = () => {
@@ -522,7 +521,7 @@ const Register = () => {
   return (
     <>
       {success && (
-        <SuccessMessage visibled={success} userName={candiForm.full_name} />
+        <SuccessMessage visibled={success} userName={candiForm.Name} />
       )}
       <div className="grid grid-cols-12 overflow-hidden">
         <div className="lg:col-span-6 col-span-12 lg:min-h-screen h-full bg-sky-700">
@@ -695,12 +694,12 @@ const Register = () => {
                         type="text"
                         className={` w-full px-3 text-black focus:outline-none focus:ring-1 
                         ${
-                          errors.full_name
+                          errors.Name
                             ? "focus:ring-red-500 focus:shadow-[0_0_15px_5px_rgba(255,0,0,0.1)]"
                             : "focus:ring-sky-500 focus:shadow-[0_0_15px_5px_rgba(3,105,161,0.2)]"
                         } focus:ring-opacity-50 border py-1 shadow-inner border border-gray-300 rounded`}
                         placeholderType="Full Name"
-                        {...register("full_name", {
+                        {...register("Name", {
                           required: "Firstname is required",
                           // pattern: {
                           //   value: /^[a-zA-Z\u0600-\u06FF]+$/,
@@ -713,11 +712,11 @@ const Register = () => {
                           },
                           onChange: (e) => {
                             handleChange(e);
-                            setValue("full_name", e.target.value);
+                            setValue("Name", e.target.value);
                           },
                         })}
                         errorMessage={
-                          errors.full_name && errors.full_name?.message
+                          errors.Name && errors.Name?.message
                         }
                       />
                     </div>
@@ -728,20 +727,20 @@ const Register = () => {
                         type="email"
                         className={` w-full px-3 text-black focus:outline-none focus:ring-1 
                         ${
-                          errors.account_email
+                          errors.email
                             ? "focus:ring-red-500 focus:shadow-[0_0_15px_5px_rgba(255,0,0,0.1)]"
                             : "focus:ring-sky-500 focus:shadow-[0_0_15px_5px_rgba(3,105,161,0.2)]"
                         } focus:ring-opacity-50 border py-1 shadow-inner border border-gray-300 rounded`}
                         placeholderType="Write your email here"
-                        {...register("account_email", {
+                        {...register("email", {
                           required: "Email is required",
                           onChange: (e) => {
                             handleChange(e);
-                            setValue("account_email", e.target.value);
+                            setValue("email", e.target.value);
                           },
                         })}
                         errorMessage={
-                          errors.account_email && errors.account_email?.message
+                          errors.email && errors.email?.message
                         }
                       />
                     </div>
@@ -751,7 +750,7 @@ const Register = () => {
                         labelClass="font-bold mb-1 text-sm lg:pl-0 pl-2"
                         placeholderType="Create Password"
                         type="password"
-                        {...register("account_password", {
+                        {...register("Password", {
                           required: "Password is required",
                           minLength: {
                             value: 8,
@@ -765,18 +764,18 @@ const Register = () => {
                           },
                           onChange: (e) => {
                             handleChange(e);
-                            setValue("account_password", e.target.value);
+                            setValue("Password", e.target.value);
                           },
                         })}
                         className={`bg-white border  w-full px-3 text-black focus:outline-none focus:ring-1 ${
-                          errors.account_password
+                          errors.Password
                             ? "focus:ring-red-500 focus:shadow-[0_0_15px_5px_rgba(255,0,0,0.1)]"
                             : "focus:ring-sky-500 focus:shadow-[0_0_15px_5px_rgba(3,105,161,0.2)]"
                         } focus:ring-opacity-50 rounded shadow-inner border border-gray-300 py-1`}
-                        errorMessage={errors.account_password?.message}
+                        errorMessage={errors.Password?.message}
                       />
                     </div>
-                    <div className="mt-2">
+                    {/* <div className="mt-2">
                       <Select
                         label="Country"
                         labelClassname="font-bold mb-1 text-sm lg:pl-0 pl-2"
@@ -800,7 +799,7 @@ const Register = () => {
                           },
                         })}
                       />
-                    </div>
+                    </div> */}
                     <div className="grid grid-cols-6 mt-4">
                       <div className="col-span-3 pr-5">
                         <Select
@@ -862,11 +861,11 @@ const Register = () => {
                         type="text" // Changed from "number" to "text" for better compatibility
                         className={`w-full px-3 text-black border py-1 rounded focus:outline-none focus:ring-1 
                         ${
-                          errors.mobile
+                          errors.Mobile
                             ? "focus:ring-red-500 focus:shadow-[0_0_15px_5px_rgba(255,0,0,0.1)]"
                             : "focus:ring-sky-500 focus:shadow-[0_0_15px_5px_rgba(3,105,161,0.2)]"
                         } focus:ring-opacity-50 shadow-inner border border-gray-300`}
-                        {...register("mobile", {
+                        {...register("Mobile", {
                           required: "Mobile number is required", // Always required
                           minLength: {
                             value: 4, // Minimum length of 4 characters
@@ -878,10 +877,10 @@ const Register = () => {
                           },
                           onChange: (e) => {
                             handleChange(e);
-                            setValue("mobile", e.target.value); // Update react-hook-form state
+                            setValue("Mobile", e.target.value); // Update react-hook-form state
                           },
                         })}
-                        errorMessage={errors.mobile?.message}
+                        errorMessage={errors.Mobile?.message}
                       />
                     </div>
                     <div className="mt-4 lg:px-0 px-3">

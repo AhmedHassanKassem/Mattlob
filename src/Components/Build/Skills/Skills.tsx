@@ -97,7 +97,7 @@ const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
      <div className="flex justify-end items-center ">
     <div className="flex gap-4 text-lg font-bold">
      <Button className="text-sky-600" titleClassname="underline" title="Previous" />
-    <Button title="Next step" onClick={()=>navigate('/build-resume/add-educ')} 
+    <Button title="Next step" onClick={()=>navigate('/build-resume/add-summary')} 
     titleClassname={`bg-sky-600 p-3 rounded-full text-white py-4 px-8`}/>      
     </div>
   </div>

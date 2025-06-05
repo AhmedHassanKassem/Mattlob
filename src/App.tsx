@@ -23,7 +23,7 @@ const App = () => {
             integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
             crossOrigin="anonymous"
             referrerPolicy="no-referrer"
-          />{path.includes('/fill-data') || path.includes('/login') || path.includes('/register')  ? <Navbar/> :null }
+          />{path.includes('/fill-data')   ? <Navbar/> :null }
       <main className='min-h-screen siteWidth' >    
       <Router>
           <Routes>
