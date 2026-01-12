@@ -20,7 +20,7 @@ const RadioButton: React.FC<RadioButtonProps> = ({ id, name, value, checked, onC
         name={name}
         checked={checked}
         onChange={onChange}
-        className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300"
+        className="text-blue-600 bg-gray-100 border-gray-300"
       />
       <label htmlFor={id} className="ms-2 text-sm font-medium text-gray-900">
         {label}

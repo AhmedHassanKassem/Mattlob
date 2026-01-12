@@ -1,16 +1,17 @@
 import { FC, useEffect, useState } from "react";
-import { ICountry, ICourse, ICVData, IGovernment, IResume } from "../../../Interfaces/interface";
+import { ICountry, ICourse, ICVData, IResume } from "../../../Interfaces/interface";
 import Button from "../../../Containers/Button";
 import { ArrowLeft, ArrowRight, Pen, Trash2 } from "lucide-react";
 import Input from "../../../Containers/Input";
 import Select from "../../../Containers/Select";
 import { axiosInst } from "../../../axios/axios";
-import { sampleResume } from "../ChooseTemplate/Templates";
+import { sampleResume } from "../ChooseTemplate/TemplatePreview";
 import { toast } from "react-toastify";
 import { useSelector } from "react-redux";
 import { RootState } from "../../../Redux/store";
 import { useTranslation } from "react-i18next";
 import RadioButton from "../../../Containers/Radiobutton";
+import DeleteModal from "../../../Containers/DeleteModal";
 interface coursesProps {
   lang?: string
 }
@@ -20,12 +21,16 @@ const Courses: FC<coursesProps> = ({ lang }) => {
   const workMonth = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
   const [errors, setErrors] = useState<Partial<Record<keyof ICourse, string>>>({});
   const [countries, setCountries] = useState<ICountry[]>([])
-  const [governs, setGoverns] = useState<IGovernment[]>([])
+  const [governs, setGoverns] = useState<ICountry[]>([])
+  const [deleteModal, setDeleteModal] = useState(false);
   const [resumeData, setResumeData] = useState<IResume>(() => ({
     courses: [],
   }));
   const { t } = useTranslation()
   const isDark = useSelector((state: RootState) => state.isDark.isDark)
+  const getName = (obj: any, lang: string) => {
+    return obj?.[`${lang}_name`] || obj?.en_name || obj?.ar_name || '';
+  };
 
   const [courId, setCourId] = useState(0)
   const [cour, setCour] = useState<ICourse>(() => ({
@@ -61,23 +66,34 @@ const Courses: FC<coursesProps> = ({ lang }) => {
 
     };
   };
+  const toArabicNumbers = (input: string | number) => {
+    const enToArMap: Record<string, string> = {
+      "0": "٠",
+      "1": "١",
+      "2": "٢",
+      "3": "٣",
+      "4": "٤",
+      "5": "٥",
+      "6": "٦",
+      "7": "٧",
+      "8": "٨",
+      "9": "٩"
+    };
+
+    return input
+      .toString()
+      .replace(/[0-9]/g, (d) => enToArMap[d]);
+  };
   const SubmitCourse = async () => {
-    if (resumeData.education?.length === 0) {
-      toast.warn("Please add at least one education!")
-    } else {
-      const res = await axiosInst.post('api/CV_Users/AddUserDateToTemplate', mapResumeToICVData(), {
-        headers: {
-          'Content-Type': `application/json`,
-          'Authorization': `Bearer ${token}`
-        }
-      })
-      if (res.status === 200) {
-        console.log(mapResumeToICVData());
-
-        toast.success("Course added successfully")
+    const res = await axiosInst.post('api/CV_Users/AddUserDateToTemplate', mapResumeToICVData(), {
+      headers: {
+        'Content-Type': `application/json`,
+        'Authorization': `Bearer ${token}`
       }
+    })
+    if (res.status === 200) {
+      toast.success(t("Course added successfully"))
     }
-
 
   };
 
@@ -203,8 +219,28 @@ const Courses: FC<coursesProps> = ({ lang }) => {
 
     setResumeData(updatedResume);
     localStorage.setItem("resumeData", JSON.stringify(updatedResume));
+    setDeleteModal(false);
+    toast.success(t("Course deleted successfully"));
+    setCourId(0);
   };
   const handleCourChange = (field: keyof ICourse, value: any) => {
+    if (field === 'to_year') {
+      if (
+        cour.from_year &&
+        value &&
+        Number(cour.from_year) > Number(value)
+      ) {
+        setErrors({
+          from_year: t("Start date cannot be after end date")
+        })
+      } else {
+        setErrors({
+          from_year: ""
+
+        })
+      }
+
+    }
     setCour((prev) => ({
       ...prev,
       [field]: value,
@@ -265,6 +301,7 @@ const Courses: FC<coursesProps> = ({ lang }) => {
       className={`min-h-screen transition-all duration-300 ${isDark ? "bg-gray-900 text-white" : "text-black"
         }`}
     >
+      {deleteModal && <DeleteModal isOpen={true} onConfirm={() => deleteCourse(courId)} onCancel={() => setDeleteModal(false)} />}
       <div className="mb-8">
         <p
           className={`lg:text-3xl font-extrabold ${isDark ? "text-white" : "text-sky-700"
@@ -277,9 +314,6 @@ const Courses: FC<coursesProps> = ({ lang }) => {
             }`}
         >
           {t("Enter your intern name and date even if you are a current student or did not graduate.")}
-        </p>
-        <p className="text-xs pt-8 font-semibold text-red-500">
-          * these fields are mandatory
         </p>
       </div>
 
@@ -325,9 +359,18 @@ const Courses: FC<coursesProps> = ({ lang }) => {
               }`}
             oneValue={
               <>
-                {countries?.map((country, index) => (
-                  <option key={index} value={country.id}>{lang === "en" ? country.en_name : country.ar_name}</option>
-                ))}
+                {countries?.map((country: ICountry) => {
+                  const key = `${lang}_name` as keyof ICountry;
+                  const name = country[key]?.toString();
+
+                  return (
+                    <option key={country.id} value={country.id}>
+                      {name
+                        ? name.charAt(0).toUpperCase() + name?.slice(1)
+                        : t("Choose")}
+                    </option>
+                  );
+                })}
               </>
             }
           />
@@ -346,9 +389,18 @@ const Courses: FC<coursesProps> = ({ lang }) => {
             value={cour.city?.id}
             oneValue={
               <>
-                {governs?.map((city, index) => (
-                  <option key={index} value={city.id}>{lang === "en" ? city.en_name : city.ar_name}</option>
-                ))}
+                {governs?.map((gov: ICountry) => {
+                  const key = `${lang}_name` as keyof ICountry;
+                  const name = gov[key]?.toString();
+
+                  return (
+                    <option key={gov.id} value={gov.id}>
+                      {name
+                        ? name.charAt(0).toUpperCase() + name?.slice(1)
+                        : t("Choose")}
+                    </option>
+                  );
+                })}
               </>
             }
           />
@@ -456,7 +508,7 @@ const Courses: FC<coursesProps> = ({ lang }) => {
 
           </div>
         </div>
-        <div className="lg:col-span-6 grid grid-cols-3 px-3">
+        <div className="col-span-6 grid lg:grid-cols-3 grid-cols-1 px-3">
           <div className="col-span-12 mb-2">
             <h1>{t("Study type")}</h1>
           </div>
@@ -546,7 +598,7 @@ const Courses: FC<coursesProps> = ({ lang }) => {
                         : "text-gray-900 group-hover:text-indigo-600"
                         }`}
                     >
-                      <span className="text-gray-500 text-sm font-normal mr-2">
+                      <span className="text-gray-500 text-sm font-normal mx-2">
                         {t("Institution")}:
                       </span>
                       {cour.institution}
@@ -573,32 +625,46 @@ const Courses: FC<coursesProps> = ({ lang }) => {
                         }`}
                     >
                       <span className="text-gray-500 text-sm mr-2">
-                        {t("Country")}:
+                        {t("Location")}:
                       </span>
                       <span className="inline-flex items-center px-2.5 mx-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200">
-                        🌍 {lang === 'en' ? cour.city.en_name : cour.city.ar_name}, {lang === 'en' ? cour.country.en_name : cour.country.ar_name}
+                        🌍 {getName(cour.city, lang!)}, {getName(cour.country, lang!)}
                       </span>
                     </p>
                   </div>
 
                   <div className="flex items-start sm:items-center gap-3 sm:ml-5 ml-0 flex-wrap">
                     <div className="flex flex-wrap items-start sm:items-center gap-4">
+                      {/* From */}
                       <p className={isDark ? "text-gray-300" : "text-gray-700"}>
-                        <span className="text-gray-500 text-sm mr-2">
-                          {t("From")}:
-                        </span>
+                        <span className="text-gray-500 text-sm mr-2">{t("From")}:</span>
+
                         <span className="inline-flex items-center px-3 mx-2 py-1 rounded-full text-sm font-medium bg-green-50 text-green-700 border border-green-200">
-                          📅 {cour.from_month + ", " + cour.from_year}
+                          📅 {lang === "ar"
+                            ? `${toArabicNumbers(cour.from_month)}, ${toArabicNumbers(cour.from_year)}`
+                            : `${cour.from_month}, ${cour.from_year}`
+                          }
                         </span>
                       </p>
-                      <span className="text-gray-400 hidden sm:inline">{lang === "en" ? <ArrowRight size={20} /> : <ArrowLeft size={20} />}</span>
+
+                      {/* Arrow */}
+                      <span className="text-gray-400 hidden sm:inline">
+                        {lang === "ar" ? <ArrowLeft size={20} /> : <ArrowRight size={20} />}
+                      </span>
+
+                      {/* To */}
                       <p className={isDark ? "text-gray-300" : "text-gray-700"}>
                         <span className="text-gray-500 text-sm mr-2">{t("To")}:</span>
+
                         <span className="inline-flex items-center px-3 mx-2 py-1 rounded-full text-sm font-medium bg-blue-50 text-blue-700 border border-blue-200">
-                          📅 {cour.to_month + ", " + cour.to_year}
+                          📅 {lang === "ar"
+                            ? `${toArabicNumbers(cour.to_month)}, ${toArabicNumbers(cour.to_year)}`
+                            : `${cour.to_month}, ${cour.to_year}`
+                          }
                         </span>
                       </p>
                     </div>
+
                   </div>
                   <div className="flex items-start sm:items-center gap-3 sm:ml-5 ml-0 flex-wrap">
                     <p
@@ -622,12 +688,12 @@ const Courses: FC<coursesProps> = ({ lang }) => {
                   <Button
                     btnContentClassname="p-0"
                     className="items-center"
+                    onClick={() => { setCourId(cour.id!), setDeleteModal(true) }}
                     buttonContent={
                       <div className="p-3 hover:bg-red-50 rounded-lg transition-all duration-200 border border-red-200 hover:border-red-300 text-center">
                         <Trash2
                           color="red"
                           size={18}
-                          onClick={() => deleteCourse(cour.id!)}
                         />
                       </div>
                     }
@@ -635,10 +701,10 @@ const Courses: FC<coursesProps> = ({ lang }) => {
                   <Button
                     btnContentClassname="p-0"
                     className="items-center"
+                    onClick={() => getCourById(cour.id!)}
                     buttonContent={
                       <div className="p-3 hover:bg-green-50 rounded-lg transition-all duration-200 border border-green-200 hover:border-green-300 text-center">
                         <Pen
-                          onClick={() => getCourById(cour.id!)}
                           color="green"
                           size={18}
                         />

@@ -8,28 +8,35 @@ import Select from "../../../Containers/Select"
 
 import { useEffect, useState } from "react"
 
-import { sampleResume } from "../ChooseTemplate/Templates"
-import { ICountry, ICVData, IGovernment, IResume, IVolunteer } from "../../../Interfaces/interface"
+import { sampleResume } from "../ChooseTemplate/TemplatePreview"
+import { ICountry, ICVData, IResume, IVolunteer } from "../../../Interfaces/interface"
 import { axiosInst } from "../../../axios/axios"
 import { toast } from "react-toastify"
+import DeleteModal from "../../../Containers/DeleteModal"
 
 
-const Volunteers = () => {
+interface VolunteersProps {
+  resumeData: IResume;
+  setResumeData: React.Dispatch<React.SetStateAction<IResume>>;
+}
+
+const Volunteers = ({ resumeData, setResumeData }: VolunteersProps) => {
   const { t } = useTranslation()
   const isDark = useSelector((state: RootState) => state.isDark.isDark)
   const token = useSelector((state: RootState) => state.token.token)
-  const lang = useSelector((state: RootState) => state.lang.lang)
+  const lang = useSelector((state: RootState) => state.resumeLang.resumeLang)
   const [countries, setCountries] = useState<ICountry[]>([])
-  const [governs, setGoverns] = useState<IGovernment[]>([])
+  const [governs, setGoverns] = useState<ICountry[]>([])
   const [tempId, setTempId] = useState(0)
   const [volId, setVolId] = useState(0)
+  const [deleteModal, setDeleteModal] = useState(false);
   const workMonth = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
   const workYears = Array.from({ length: 2025 - 1990 + 1 }, (_, i) => 1990 + i);
   const [errors, setErrors] = useState<Partial<Record<keyof IVolunteer, string>>>({});
+  const getName = (obj: any, lang: string) => {
+    return obj?.[`${lang}_name`] || obj?.en_name || obj?.ar_name || '';
+  };
 
-  const [resumeData, setResumeData] = useState<IResume>(() => ({
-    volunteers: [],
-  }));
   const [vol, setVol] = useState<IVolunteer>({
     role: '',
     company: '',
@@ -55,7 +62,7 @@ const Volunteers = () => {
     })
 
   };
-  const mapResumeToICVData = (): ICVData => {
+  const mapResumeToICVData = (overrides?: { volunteers?: IVolunteer[] }): ICVData => {
     return {
       temp_id: tempId, // dynamic if needed
       heading: JSON.stringify({
@@ -70,6 +77,8 @@ const Volunteers = () => {
         name: `${resumeData.full_name || ''}`.trim()
       }),
       work_History: JSON.stringify(resumeData.work_History || []),
+      volunteers: JSON.stringify(overrides?.volunteers || resumeData.volunteers || []),
+      public_service: JSON.stringify(resumeData.public_service || []),
       courses: JSON.stringify(resumeData.courses || []),
       education: JSON.stringify(resumeData.education || []),
       languages: JSON.stringify(resumeData.languages || []),
@@ -77,6 +86,23 @@ const Volunteers = () => {
     };
   };
   const handleVolChange = (field: keyof IVolunteer, value: any) => {
+    if (field === 'to_year') {
+      if (
+        vol.from_year &&
+        value &&
+        Number(vol.from_year) > Number(value)
+      ) {
+        setErrors({
+          from_year: t("Start date cannot be after end date")
+        })
+      } else {
+        setErrors({
+          from_year: ""
+
+        })
+      }
+
+    }
     setVol((prev) => ({
       ...prev,
       [field]: value,
@@ -111,39 +137,21 @@ const Volunteers = () => {
     try {
       const newErrors: Partial<Record<keyof IVolunteer, string>> = {};
 
-      const currentExp = resumeData.volunteers || [];
-      const isDefaultOnly = currentExp.length === 2 &&
-        currentExp.every((vol) =>
-          sampleResume.resume?.volunteers?.some((sample: any) =>
-            JSON.stringify({ ...sample, id: undefined }) ===
-            JSON.stringify({ ...vol, id: undefined })
-          )
-        );
-
-      let cleanedExperience = isDefaultOnly ? [] : currentExp;
-
-      let updatedExperience;
-
-      if (volId > 0) {
-        updatedExperience = cleanedExperience.map((vol) =>
-          vol.id === volId ? { ...vol, id: volId } : vol
-        );
-
-      } else {
-        const maxId = cleanedExperience.reduce((max, vol) => {
-          return vol.id && vol.id > max ? vol.id : max;
-        }, 0);
-        const newExp = { ...vol, id: maxId + 1, workTo: vol.to_year };
-        updatedExperience = [...cleanedExperience, newExp];
-      }
       (Object.keys(vol!) as (keyof IVolunteer)[]).forEach((key) => {
         const excludedKeys: (keyof IVolunteer)[] = ["details"];
         if (excludedKeys.includes(key)) return;
         const value = vol![key]
-        const isEmpty = value === null || value === undefined || String(value).trim() === "";
+        const isEmpty =
+          value === null ||
+          value === undefined ||
+          (typeof value === "string" && value.trim() === "") ||
+          (typeof value === "object" &&
+            value !== null &&
+            Object.keys(value).length === 0);
         if (isEmpty) {
           newErrors[key] = t(`Required`);
         }
+
       });
       if (
         vol.from_year &&
@@ -166,26 +174,51 @@ const Volunteers = () => {
 
       }
       setErrors(newErrors);
+
       if (Object.keys(newErrors).length === 0) {
-        if (resumeData.volunteers?.length === 0) {
-          toast.warn("Please add at least one experience!")
-        } else {
-          const res = await axiosInst.post('api/CV_Users/AddUserDateToTemplate', mapResumeToICVData(), {
+        let finalUpdatedVol: IVolunteer[] = [];
+
+        setResumeData((prev) => {
+          const currentVol = prev.volunteers || [];
+          const isDefaultOnly = currentVol.length === 2 &&
+            currentVol.every((v) =>
+              sampleResume.resume?.volunteers?.some((sample: any) =>
+                JSON.stringify({ ...sample, id: undefined }) ===
+                JSON.stringify({ ...v, id: undefined })
+              )
+            );
+
+          let cleanedvol = isDefaultOnly ? [] : currentVol;
+
+          if (volId > 0) {
+            finalUpdatedVol = cleanedvol.map((v) =>
+              v.id == volId ? { ...vol, id: volId, workTo: vol.to_year } : v
+            );
+          } else {
+            const maxId = cleanedvol.reduce((max, obj) => {
+              return obj.id && obj.id > max ? obj.id : max;
+            }, 0);
+            const newVol = { ...vol, id: maxId + 1, workTo: vol.to_year };
+            finalUpdatedVol = [...cleanedvol, newVol];
+          }
+
+          const updatedResume = { ...prev, volunteers: finalUpdatedVol };
+
+          axiosInst.post('api/CV_Users/AddUserDateToTemplate', mapResumeToICVData({ volunteers: finalUpdatedVol }), {
             headers: {
               'Content-Type': `application/json`,
               'Authorization': `Bearer ${token}`
             }
-          })
-          if (res.status === 200) {
-            toast.success("Volunteer added successfully")
-          }
-        }
-        const updatedResume: IResume = {
-          ...resumeData,
-          volunteers: updatedExperience,
-        };
-        setResumeData(updatedResume);
-        localStorage.setItem("resumeData", JSON.stringify(updatedResume));
+          }).then(res => {
+            if (res.status === 200) {
+              volId > 0 ? toast.success(t("Volunteer updated successfully")) : toast.success(t("Volunteer added successfully"))
+            }
+          });
+
+          localStorage.setItem("resumeData", JSON.stringify(updatedResume));
+          return updatedResume;
+        });
+
         setVol({
           role: '',
           company: '',
@@ -197,20 +230,23 @@ const Volunteers = () => {
           country: {},
           city: {}
         });
+
         setCountries([])
+        getCountries()
         setGoverns([])
-        setVolId(0); // Reset editing mode
+        setVolId(0);
       }
     } catch (error) {
-      console.error("Error in addExperience:", error);
+      console.error("Error in addVol:", error);
     }
   };
 
-  const getExpById = (volId: number) => {
-    setVolId(volId)
+  const getExpById = (id: number) => {
+    setVolId(id)
 
-    const findExp: IVolunteer = resumeData.volunteers?.find((exp: IVolunteer) => exp.id == volId)!
+    const findExp: IVolunteer = resumeData.volunteers?.find((exp: IVolunteer) => exp.id == id)!
     if (findExp) {
+      getGoverns(findExp.country.id!)
       setVol({
         role: findExp.role,
         company: findExp.company,
@@ -224,41 +260,58 @@ const Volunteers = () => {
       })
     }
   }
-  const deleteExp = (volId: number) => {
+  const deleteVol = (id: number) => {
     const updatedExperience = resumeData.volunteers?.filter(
-      (exp) => exp.id !== volId
+      (exp) => exp.id !== id
     );
 
-    const updatedResume: IResume = {
-      ...resumeData,
-      volunteers: updatedExperience,
-    };
-
-    setResumeData(updatedResume);
-    localStorage.setItem("resumeData", JSON.stringify(updatedResume));
+    setResumeData((prev) => {
+      const updated = { ...prev, volunteers: updatedExperience };
+      localStorage.setItem("resumeData", JSON.stringify(updated));
+      return updated;
+    });
+    setVolId(0);
+    toast.success(t("Volunteer deleted successfully"));
+    setDeleteModal(false);
   };
 
 
   useEffect(() => {
-
     const myTempId = JSON.parse(localStorage.getItem('tempId') || '0');
-    const storedResume = JSON.parse(localStorage.getItem('resumeData')!)
     if (myTempId)
       setTempId(myTempId)
-    setResumeData(storedResume)
   }, []);
 
+  const toArabicNumbers = (input: string | number) => {
+    const enToArMap: Record<string, string> = {
+      "0": "٠",
+      "1": "١",
+      "2": "٢",
+      "3": "٣",
+      "4": "٤",
+      "5": "٥",
+      "6": "٦",
+      "7": "٧",
+      "8": "٨",
+      "9": "٩"
+    };
+
+    return input
+      .toString()
+      .replace(/[0-9]/g, (d) => enToArMap[d]);
+  };
 
 
   return (
     <>
+      {deleteModal && <DeleteModal isOpen={true} onConfirm={() => deleteVol(volId)} onCancel={() => setDeleteModal(false)} />}
       <div className="mb-2">
         <h1 className={`lg:text-4xl font-bold mb-1 lg:w-full w-45 ${isDark ? "text-white" : "text-sky-700"}`}>
           {t("Tell us about your volunteers")}</h1>
         <p className={`${isDark ? "text-gray-300" : "text-gray-600 text-sky-700"} lg:text-sm text-xs lg:w-full w-45`}>
-          {t("We’ll start there and work backward.")}</p>
-        <p className="text-xs text-red-500 pt-6">{t("* these fields are mandatory")}</p>
-      </div><form className="grid grid-cols-12 gap-4">
+          {t("List your volunteer work with bullet points that explain your tasks and contributions")}</p>
+      </div>
+      <form className="grid grid-cols-12 gap-4">
         <div className="lg:col-span-6 col-span-12">
           <Input
             label={t("Title")}
@@ -280,11 +333,11 @@ const Volunteers = () => {
           <Select
             className={`w-full border rounded px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-sky-500 transition ${isDark ? "border-gray-700 bg-gray-800 text-white" : "border-gray-300 bg-white text-black"}`}
             forSelect={t("Month")}
-            label={t("Start Date")}
+            label={t("Start Work Date")}
             oneValue={<>
               {workMonth.map((month, index) => (
                 <option key={index} value={month}>
-                  {month}
+                  {lang === 'ar' ? toArabicNumbers(month) : month}
                 </option>
               ))}
             </>}
@@ -300,7 +353,7 @@ const Volunteers = () => {
             oneValue={<>
               {workYears.map((year, index) => (
                 <option key={index} value={year}>
-                  {year}
+                  {lang === 'ar' ? toArabicNumbers(year) : year}
                 </option>
               ))}
             </>}
@@ -316,13 +369,13 @@ const Volunteers = () => {
             oneValue={<>
               {workMonth.map((month, index) => (
                 <option key={index} value={month}>
-                  {month}
+                  {lang === 'ar' ? toArabicNumbers(month) : month}
                 </option>
               ))}
             </>}
             value={vol.to_month}
             onChange={(e) => handleVolChange('to_month', e.target.value)}
-            label={t("End Date")} />
+            label={t("End Work Date")} />
           <div><p className="text-sm text-red-500">{errors.to_year}</p></div>
         </div>
 
@@ -333,7 +386,7 @@ const Volunteers = () => {
             oneValue={<>
               {workYears.map((year, index) => (
                 <option key={index} value={year}>
-                  {year}
+                  {lang === 'ar' ? toArabicNumbers(year) : year}
                 </option>
               ))}
             </>}
@@ -352,17 +405,21 @@ const Volunteers = () => {
               ? "bg-gray-800 border-gray-700 text-gray-100"
               : "bg-white border-gray-300 text-black"
               }`}
-            value={vol.country?.id}
+            value={vol.country?.id || 0}
             oneValue={
               <>
-                {countries?.map((country: ICountry, index: number) => (
-                  <option key={index} value={country.id}>
-                    {lang === "en" ? country?.en_name
-                      ?.charAt(0)
-                      .toUpperCase() +
-                      country.en_name?.slice(1)! : country.ar_name}
-                  </option>
-                ))}
+                {countries?.map((country: ICountry) => {
+                  const key = `${lang}_name` as keyof ICountry;
+                  const name = country[key]?.toString();
+
+                  return (
+                    <option key={country.id} value={country.id}>
+                      {name
+                        ? name.charAt(0).toUpperCase() + name?.slice(1)
+                        : t("Choose")}
+                    </option>
+                  );
+                })}
               </>
             }
           />
@@ -381,14 +438,18 @@ const Volunteers = () => {
             value={vol.city?.id}
             oneValue={
               <>
-                {governs?.map((city: IGovernment, index: number) => (
-                  <option key={index} value={city.id}>
-                    {lang === "en" ? city?.en_name
-                      ?.charAt(0)
-                      .toUpperCase() +
-                      city.en_name?.slice(1)! : city.ar_name}
-                  </option>
-                ))}
+                {governs?.map((gov: ICountry) => {
+                  const key = `${lang}_name` as keyof ICountry;
+                  const name = gov[key]?.toString();
+
+                  return (
+                    <option key={gov.id} value={gov.id}>
+                      {name
+                        ? name.charAt(0).toUpperCase() + name?.slice(1)
+                        : t("Choose")}
+                    </option>
+                  );
+                })}
               </>
             }
           />
@@ -412,16 +473,16 @@ const Volunteers = () => {
       </form>
       {Array.isArray(resumeData?.volunteers) &&
         resumeData?.volunteers
-          .filter((vol: IVolunteer) =>
+          .filter((v: IVolunteer) =>
             !sampleResume.resume?.volunteers?.some(
               (sample) =>
                 JSON.stringify({ ...sample, id: undefined }) ===
-                JSON.stringify({ ...vol, id: undefined })
+                JSON.stringify({ ...v, id: undefined })
             )
           )
-          .map((vol: IVolunteer, index: number) => (
+          .map((v: IVolunteer, index: number) => (
             <div
-              key={vol.id || index}
+              key={v.id || index}
               className={`w-full rounded-xl shadow-lg hover:shadow-xl mt-5 transition-all duration-300 mb-8 overflow-hidden group ${isDark ? "bg-gray-800 border border-gray-700" : "bg-white border border-gray-100"}`}
             >
               <div className="h-1 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500"></div>
@@ -432,7 +493,7 @@ const Volunteers = () => {
                     <div className="w-2 h-2 rounded-full mt-1 sm:mt-0" style={{ backgroundColor: isDark ? "#60a5fa" : "#3b82f6" }}></div>
                     <p className={`text-xl font-semibold group-hover:text-blue-600 transition-colors break-words ${isDark ? "text-gray-100" : "text-gray-900"}`}>
                       <span className={`text-sm font-normal mx-2 ${isDark ? "text-gray-400" : "text-gray-500"}`}>{t("Job title")}:</span>
-                      {vol.role}
+                      {v.role}
                     </p>
                   </div>
 
@@ -440,7 +501,7 @@ const Volunteers = () => {
                     <div className="w-1.5 h-1.5 rounded-full mt-1 sm:mt-0" style={{ backgroundColor: isDark ? "#9ca3af" : "#9ca3af" }}></div>
                     <p className={`text-lg font-medium break-words ${isDark ? "text-gray-200" : "text-gray-700"}`}>
                       <span className={`text-sm font-normal mx-2 ${isDark ? "text-gray-400" : "text-gray-500"}`}>{t("Company")}:</span>
-                      {vol.company}
+                      {v.company}
                     </p>
                   </div>
 
@@ -451,40 +512,40 @@ const Volunteers = () => {
                       <p className={`${isDark ? "text-gray-300" : "text-gray-600"}`}>
                         <span className={`text-sm mx-2 ${isDark ? "text-gray-400" : "text-gray-500"}`}>{t("From")}:</span>
                         <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-50 text-green-700 border border-green-200">
-                          {vol.from_month}, {vol.from_year}
+                          {lang === 'ar' ? toArabicNumbers(v.from_month) : v.from_month}, {lang === 'ar' ? toArabicNumbers(v.from_year) : v.from_year}
                         </span>
                       </p>
-                      <span className="text-gray-400 hidden sm:inline">{lang === "en" ? <ArrowRight size={20} /> : <ArrowLeft size={20} />}</span>
+                      <span className="text-gray-400 hidden sm:inline">{lang === "ar" ? <ArrowLeft size={20} /> : <ArrowRight size={20} />}</span>
 
                       <p className={`${isDark ? "text-gray-300" : "text-gray-600"}`}>
                         <span className={`text-sm mx-2 ${isDark ? "text-gray-400" : "text-gray-500"}`}>{t("To")}:</span>
                         <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
-                          {vol.to_year === "Present" || vol.to_month === "Present" ? t("present") : `${vol.to_month}, ${vol.to_year}`}
+                          {v.to_year === "Present" || v.to_month === "Present" ? t("present") : lang === 'ar' ? toArabicNumbers(v.to_month) : v.to_month}, {lang === 'ar' ? toArabicNumbers(v.to_year) : v.to_year}
                         </span>
                       </p>
                     </div>
                   </div>
-<div className="flex items-start sm:items-center gap-3 sm:ml-5 ml-0 flex-wrap">
-                            <div className="w-1.5 h-1.5 bg-gray-400 rounded-full mt-1 sm:mt-0"></div>
-                            <p
-                              className={`break-words ${isDark ? "text-gray-300" : "text-gray-700"
-                                }`}
-                            >
-                              <span
-                                className={`text-sm mx-2 ${isDark ? "text-gray-400" : "text-gray-500"
-                                  }`}
-                              >
-                                {t("Location")}:
-                              </span>
-                              <span className="inline-flex items-center px-2.5 mx-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200">
-                                📍 {lang === 'en' ? vol.city.en_name : vol.city.ar_name}, {lang === 'en' ? vol.country.en_name : vol.country.ar_name}
-                              </span>
-                            </p>
-                          </div>
-                  {vol.details && <div className="ml-0 sm:ml-5 mt-4">
+                  <div className="flex items-start sm:items-center gap-3 sm:ml-5 ml-0 flex-wrap">
+                    <div className="w-1.5 h-1.5 bg-gray-400 rounded-full mt-1 sm:mt-0"></div>
+                    <p
+                      className={`break-words ${isDark ? "text-gray-300" : "text-gray-700"
+                        }`}
+                    >
+                      <span
+                        className={`text-sm mx-2 ${isDark ? "text-gray-400" : "text-gray-500"
+                          }`}
+                      >
+                        {t("Location")}:
+                      </span>
+                      <span className="inline-flex items-center px-2.5 mx-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200">
+                        📍 {getName(v.city, lang!)}, {getName(v.country, lang!)}
+                      </span>
+                    </p>
+                  </div>
+                  {v.details && <div className="ml-0 sm:ml-5 mt-4">
                     <p className={`text-sm mb-2 ${isDark ? "text-gray-400" : "text-gray-500"}`}>{t("Description")}:</p>
                     <p className={`leading-relaxed p-4 rounded-lg border-l-4 text-sm break-words ${isDark ? "bg-gray-900 border-blue-400 text-gray-200" : "bg-gray-50 border-blue-200 text-gray-700"}`}>
-                      {vol.details}
+                      {v.details}
                     </p>
                   </div>}
                 </div>
@@ -492,14 +553,12 @@ const Volunteers = () => {
                 <span className="flex gap-3 self-end sm:self-start flex-shrink-0">
                   <Button
                     btnContentClassname="hover:bg-red-50 rounded-lg transition-all duration-200"
-                    onClick={() => deleteExp(vol.id!)}
+                    onClick={() => { setVolId(v.id!); setDeleteModal(true); }}
                     buttonContent={
                       <div className={`text-center w-full items-center border p-3 group/btn rounded-md 
                           ${isDark ? "border-red-700 bg-red-700 text-white" : "border-red-200 text-red-500 hover:border-red-300 hover:bg-red-50"}`}>
                         <Trash2
-
                           size={18}
-                          onClick={() => deleteExp(vol.id!)}
                           className="group-hover/btn:scale-110 transition-transform text-center"
                         />
                       </div>
@@ -507,12 +566,11 @@ const Volunteers = () => {
                   />
                   <Button
                     btnContentClassname="hover:bg-green-50 rounded-lg transition-all duration-200 group/btn"
-                    onClick={() => getExpById(vol.id!)}
+                    onClick={() => getExpById(v.id!)}
                     buttonContent={
                       <div className={`items-center border p-3 group/btn rounded-md ${isDark ? "border-green-700 bg-green-700 text-white" :
                         "border-green-200 text-green-500 hover:border-green-300 hover:bg-green-50"}`}>
                         <Pen
-                          onClick={() => getExpById(vol.id!)}
                           size={18}
                           className="group-hover/btn:scale-110 transition-transform"
                         />

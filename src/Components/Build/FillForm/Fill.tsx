@@ -3,11 +3,11 @@ import Button from "../../../Containers/Button"
 import Input from "../../../Containers/Input"
 import SideBar from "../../../Containers/SideBar"
 import { ChangeEvent, useEffect, useState } from "react"
-import Templates, { sampleResume } from "../ChooseTemplate/Templates"
-import { ICountry, ICVData, IDepartment, IGovernment, ILanguage, IResume, IVillage } from "../../../Interfaces/interface"
+
+import { ICountry, ICVData, IResume } from "../../../Interfaces/interface"
 import { axiosInst } from "../../../axios/axios"
 import Select from "../../../Containers/Select"
-import { ChevronLeft, ChevronRight, Edit, Eye, Globe, LogOut, Pen, PlusCircle, Trash2, X } from "lucide-react"
+import { ChevronLeft, ChevronRight, Eye, LogOut, Trash2, X } from "lucide-react"
 import { useDispatch, useSelector } from "react-redux"
 import { AppDispatch, RootState } from "../../../Redux/store"
 import { toast } from "react-toastify"
@@ -15,29 +15,41 @@ import { clearFoundUser } from "../../../Redux/Slices/userSlice"
 import { t } from "i18next"
 import PhoneInput from 'react-phone-input-2';
 import { removeCookie } from "../../../Utils/cookies"
-import { setResumeLangSlice } from "../../../Redux/Slices/resumeLang"
-
+import DatePicker from "../../../Containers/DatePicker"
+import MattlobSpinner from "../../../Containers/MattlobSpinners"
+import TemplatePreview, { sampleResume } from "../ChooseTemplate/TemplatePreview"
 const Fill = () => {
   const navigate = useNavigate()
   const [tempId, setTempId] = useState(0)
-  const [langId, setLangId] = useState(0)
+  const [loading, setLoading] = useState(false)
   // const [isTempWithImg, setIsTempWithImg] = useState(false)
   const [countries, setCountries] = useState<ICountry[]>([])
-  const [provinces, setProvinces] = useState<IDepartment[]>([])
-  const [governs, setGoverns] = useState<IGovernment[]>([])
-  const [villages, setVillages] = useState<IVillage[]>([])
+  const [provinces, setProvinces] = useState<ICountry[]>([])
+  const [governs, setGoverns] = useState<ICountry[]>([])
+  const [villages, setVillages] = useState<ICountry[]>([])
   const resumeColor = useSelector((state: RootState) => state.resumeColor.resumeColor)
   const temps = useSelector((state: RootState) => state.tempImg.isResumeWithImg)
   const foundCv = useSelector((state: RootState) => state.foundCv.localStorageCv)
   // const [resumeImage, setResumeImage] = useState<IImage>();
   const [showPreview, setShowPreview] = useState(false)
   const isDark = useSelector((state: RootState) => state.isDark.isDark)
-  const lang = useSelector((state: RootState) => state.lang.lang)
+  const lang = useSelector((state: RootState) => state.resumeLang.resumeLang)
+  const [links, setLinks] = useState<string[]>([]);
 
-  const [addLangs, setAddLangs] = useState<ILanguage>({
-    language: '',
-    proficiency: ''
-  })
+  const handleAddLink = (updated: string[]) => {
+    setResumeData(prev => {
+      const updatedResume = { ...prev, personal_Links: updated };
+      localStorage.setItem("resumeData", JSON.stringify(updatedResume));
+      return updatedResume;
+    });
+  };
+
+  const handleLinkChange = (index: number, value: string) => {
+    const updated = [...links];
+    updated[index] = value;
+    setLinks(updated);
+    handleAddLink(updated);
+  };
   const dispatch: AppDispatch = useDispatch()
   const [resumeData, setResumeData] = useState<IResume>(() => ({
     full_name: "",
@@ -47,7 +59,7 @@ const Fill = () => {
     province: {},
     village: {},
     address_info: "",
-    birth_date: 0,
+    birth_date: "",
     birth_place: '',
     nationality: '',
     marital_status: '',
@@ -66,29 +78,10 @@ const Fill = () => {
     // image: resumeImage
     image: {}
   }));
+  const gender = ["Male", "Female"]
 
-  const getProficiencyColor = (proficiency: string) => {
-    switch (proficiency) {
-      case t('Native'):
-        return 'bg-emerald-100 text-emerald-800 border-emerald-200';
-      case t('Fluent'):
-        return 'bg-blue-100 text-blue-800 border-blue-200';
-      case t('Intermediate'):
-        return 'bg-amber-100 text-amber-800 border-amber-200';
-      case t('Beginner'):
-        return 'bg-rose-100 text-rose-800 border-rose-200';
-      default:
-        return 'bg-gray-100 text-gray-800 border-gray-200';
-    }
-  };
-  const getProficiencyIcon = (proficiency: string) => {
-    const level = proficiency;
-    if (level === t('Native')) return '★★★★★';
-    if (level === t('Fluent')) return '★★★★☆';
-    if (level === t('Intermediate')) return '★★★☆☆';
-    if (level === t('Beginner')) return '★★☆☆☆';
-    return '★☆☆☆☆';
-  };
+
+
 
   // const formatFileSize = (bytes: number) => {
   //   if (bytes === 0) return '0 Bytes';
@@ -149,28 +142,37 @@ const Fill = () => {
   const getGoverns = async (counId: number) => {
     try {
       const res = await axiosInst.get(`/api/Common/GetAllGovernmentByCountryId?countryId=${counId}`);
-      setGoverns(res.data.data || []);
+      const data = res.data.data || [];
+      setGoverns(data);
+      return data;
     } catch (err) {
       console.error("Failed to load governments", err);
       setGoverns([]);
+      return [];
     }
   };
   const getProvinces = async (cityId: number) => {
     try {
       const res = await axiosInst.get(`/api/Common/GetAllMarkazByCityId?cityId=${cityId}`);
-      setProvinces(res.data.data || []);
+      const data = res.data.data || [];
+      setProvinces(data);
+      return data;
     } catch (err) {
-      console.error("Failed to load governments", err);
+      console.error("Failed to load provinces", err);
       setProvinces([]);
+      return [];
     }
   };
   const getVillages = async (provId: number) => {
     try {
       const res = await axiosInst.get(`/api/Common/GetAllVillageByProvinceId?provinceId=${provId}`);
-      setVillages(res.data.data || []);
+      const data = res.data.data || [];
+      setVillages(data);
+      return data;
     } catch (err) {
-      console.error("Failed to load governments", err);
+      console.error("Failed to load villages", err);
       setVillages([]);
+      return [];
     }
   };
 
@@ -187,11 +189,69 @@ const Fill = () => {
     await getGoverns(value || 0);
     setResumeData(updatedResume);
     localStorage.setItem("resumeData", JSON.stringify(updatedResume));
+    if (value > 0) {
+      setErrors({
+        ...errors,
+        country: ""
+      })
+    }
   };
 
   useEffect(() => {
-    getCountries();
-  }, [temps]);
+    const storedDataStr = localStorage.getItem("resumeData");
+    const storedData: IResume | null = storedDataStr ? JSON.parse(storedDataStr) : null;
+
+    if (storedData) {
+      // If country is missing ID but has name, find it in countries list
+      if (!storedData.country?.id && (storedData.country?.en_name || storedData.country?.ar_name)) {
+        const match = countries.find(c =>
+          (storedData.country?.en_name && c.en_name?.toLowerCase() === storedData.country.en_name.toLowerCase()) ||
+          (storedData.country?.ar_name && c.ar_name === storedData.country.ar_name)
+        );
+        if (match) {
+          storedData.country = match;
+          handleChangeCountry("country", match.id!);
+        }
+      }
+
+      const countryId = storedData.country?.id;
+      if (countryId) {
+        getGoverns(countryId).then((govs) => {
+          if (!storedData.city?.id && storedData.city?.en_name) {
+            const cityMatch = govs.find((g: any) =>
+              g.en_name?.toLowerCase().includes(storedData.city?.en_name?.toLowerCase()!) ||
+              storedData.city?.en_name?.toLowerCase().includes(g.en_name?.toLowerCase()!)
+            );
+            if (cityMatch) {
+              storedData.city = cityMatch;
+              handleChangeCity("city", cityMatch.id!);
+
+              // Nest next levels
+              getProvinces(cityMatch.id!).then((provs) => {
+                if (!storedData.province?.id && storedData.province?.en_name) {
+                  const provMatch = provs.find((p: any) => p.en_name?.toLowerCase().includes(storedData.province?.en_name?.toLowerCase()!));
+                  if (provMatch) {
+                    storedData.province = provMatch;
+                    handleChangeProvince("province", provMatch.id!);
+                  }
+                }
+              });
+            }
+          }
+        });
+      }
+
+      const cityId = storedData.city?.id;
+      if (cityId) getProvinces(cityId);
+
+      const provId = storedData.province?.id;
+      if (provId) getVillages(provId);
+
+      setResumeData(storedData);
+    }
+
+    if (countries.length === 0) getCountries();
+  }, [countries.length, temps]);
 
   useEffect(() => {
     if (foundCv) {
@@ -200,50 +260,43 @@ const Fill = () => {
     }
   }, [foundCv]);
 
-  useEffect(() => {
-    const storedLang = localStorage.getItem('resumeLang');
-    if (storedLang) {
-      dispatch(setResumeLangSlice(storedLang));
-    }
-  }, []);
 
 
 
-  const Marital = [t("Married"), t("Single"), t("Divorced"), t("Widowed")]
-  const Military = [t("Completed"), t("Not Completed"), t("Exempt"), t("Postponed"), t("Currently Serving")]
-  const langProfs = [t("Beginner"), t("Intermediate"), t("Fluent"), t("Native")]
-  const languages = [
-    t("English"),
-    t("Arabic"),
-    t("French"),
-    t("Chinese"),
-    t("Japanese"),
-    t("Dutch"),
-  ];
+  const Marital = ["Married", "Single", "Divorced", "Widowed"]
+  const Military = ["Completed", "Not Completed", "Exempt", "Postponed", "Currently Serving"]
 
-  const [summaryError, setSummaryError] = useState(false);
-  const [langErrors, setLangErros] = useState<Partial<Record<keyof ILanguage, string>>>({});
+
+
 
 
   const isValidSummary = (text: string) => {
-    const letters = text.match(/[a-zA-Z]/g);
-    return letters && letters.length >= 200;
+    return text && text.trim().length >= 150;
   };
-  const handleChangeSummary = (e: ChangeEvent<HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
 
-    const isValid = isValidSummary(value);
-    setSummaryError(!isValid);
-    const resume = JSON.parse(localStorage.getItem('resumeData') || "null");
-    if (name === "summary") {
-      const updatedResume = {
-        ...resume,
-        summary: value,
-      };
+  const handleChangeSummary = (e?: ChangeEvent<HTMLTextAreaElement>) => {
+    const value = e?.target.value!;
 
-      setResumeData(updatedResume);
-      localStorage.setItem('resumeData', JSON.stringify(updatedResume));
+    let errorMessage = "";
+
+    if (!value.trim()) {
+      errorMessage = t("Required", { lng: lang });
+    } else if (!isValidSummary(value)) {
+      errorMessage = t("Summary must contain at least 200 letters.");
     }
+
+    setErrors((prev) => ({
+      ...prev,
+      summary: errorMessage,
+    }));
+
+    const updatedResume = {
+      ...resumeData,
+      summary: value,
+    };
+
+    setResumeData(updatedResume);
+    localStorage.setItem("resumeData", JSON.stringify(updatedResume));
   };
 
 
@@ -277,7 +330,7 @@ const Fill = () => {
   };
 
   const handleNext = async () => {
-
+    setLoading(true)
     const token = localStorage.getItem("token")
     const res = await axiosInst.post('api/CV_Users/AddUserDateToTemplate', mapResumeToICVData(), {
       headers: {
@@ -290,12 +343,6 @@ const Fill = () => {
       addHeadingValues()
     }
   }
-  const handleChangeLang = (field: keyof ILanguage, value: any) => {
-    setAddLangs((prev) => ({
-      ...prev!,
-      [field]: value,
-    }));
-  }
 
 
   const handleChange = (field: keyof IResume, value: any) => {
@@ -303,13 +350,21 @@ const Fill = () => {
       ...resumeData,
       [field]: value,
     };
-
+    if (value.length > 0) {
+      setErrors({
+        ...errors,
+        [field]: ""
+      })
+    }
     setResumeData(updatedResume);
     localStorage.setItem('resumeData', JSON.stringify(updatedResume));
+  }
+  useEffect(() => {
+    const storedDataStr = localStorage.getItem("resumeData");
+    const storedData: IResume | null = storedDataStr ? JSON.parse(storedDataStr) : null;
 
-  };
-  const addHeadingValues = () => {
     const newErrors: Partial<Record<keyof IResume, string>> = {};
+
     const requiredFields: (keyof IResume)[] = [
       "full_name",
       "village",
@@ -318,152 +373,104 @@ const Fill = () => {
       "country",
       "phone",
       "email",
-      "summary",
       "marital_status",
+      "address_info",
       "military_status",
       "birth_date",
+      "gender",
     ];
 
     requiredFields.forEach((key) => {
-      const value = resumeData[key];
-      const isEmpty =
-        value === null ||
-        value === undefined ||
-        (typeof value === "string" && value.trim() === "");
+      const value = storedData ? storedData[key] : resumeData[key];
+
+      let isEmpty = false;
+
+      // لو الحقل object (country, province, city, village)
+      if (typeof value === "object" && value !== null) {
+        isEmpty = Object.keys(value).length === 0; // فاضي لو مفيش خصائص
+      } else if (value === null || value === undefined || (typeof value === "string" && value.trim() === "")) {
+        isEmpty = true;
+      }
 
       if (isEmpty) {
-        newErrors[key] = t("Required");
+        newErrors[key] = t("Required", { lng: lang });
       }
-      if ((key === "city" || key === "country") && (value === 0 || value === "0" || !value)) {
-        newErrors[key] = t(`Required`);
-      }
-      if (key === "phone" && value && !/^\d+$/.test(value.toString())) {
-        newErrors[key] = t("Phone must contain only numbers");
-      }
-      if (key === "email" && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.toString())) {
-        newErrors[key] = t("Invalid email address");
-      }
-      if (key === "birth_date" && value) {
-        const year = parseInt(value.toString().slice(0, 4));
-
-        if (isNaN(year) || year > 2008) {
-          newErrors[key] = t("Invalid dob");
-        }
-      }
-
     });
-    if (Object.keys(newErrors).length > 0) {
-      console.log("Errors found:", newErrors);
-      setErrors(newErrors);
-      toast.error(t("Please fill all required fields correctly"));
-      return;
-    }
-    const langs = resumeData.languages;
-    if (
-      !Array.isArray(langs) ||
-      langs.length < 1 ||
-      langs.every((lang) => !lang.language?.trim())
-    ) {
-      toast.warn(t("Please add at least 1 or 2 languages"));
-      return;
-    }
-    navigate("/build-resume/work-history");
-  };
 
-  const addLang = () => {
-    const newErrors: Partial<Record<keyof ILanguage, string>> = {};
+    setErrors((prev) => ({
+      ...prev,
+      ...newErrors,
+    }));
 
+  }, [resumeData, t]);
+
+
+
+
+  const addHeadingValues = () => {
+    setLoading(true)
+    const newErrors: Partial<Record<keyof IResume, string>> = {};
     try {
-      const currentLangs = resumeData.languages || [];
+      const requiredFields: (keyof IResume)[] = [
+        "full_name",
+        "village",
+        "province",
+        "city",
+        "country",
+        "phone",
+        "email",
+        "summary",
+        "marital_status",
+        "military_status",
+        "birth_date",
+      ];
 
-      const isDefaultOnly =
-        currentLangs.length === 2 &&
-        currentLangs.every((lang) =>
-          sampleResume.resume?.languages?.some(
-            (sample) =>
-              JSON.stringify({ ...sample, id: undefined }) ===
-              JSON.stringify({ ...lang, id: undefined })
-          )
-        );
-
-      let cleanedLangs = isDefaultOnly ? [] : currentLangs;
-
-      let updatedLanguages;
-
-      if (langId > 0) {
-        // update existing
-        updatedLanguages = cleanedLangs.map((lang) =>
-          lang.id === langId ? { ...addLangs, id: langId } : lang
-        );
-      } else {
-        // add new
-        const maxId = cleanedLangs.reduce((max, lang) => {
-          return lang.id && lang.id > max ? lang.id : max;
-        }, 0);
-        const newLang = { ...addLangs, id: maxId + 1 };
-        updatedLanguages = [...cleanedLangs, newLang];
-      }
-
-      // Validate required fields
-      (Object.keys(addLangs) as (keyof ILanguage)[]).forEach((key) => {
-        const value = addLangs[key];
+      requiredFields.forEach((key) => {
+        const value = resumeData[key];
         const isEmpty =
-          value === null || value === undefined || String(value).trim() === "";
+          value === null ||
+          value === undefined ||
+          (typeof value === "string" && value.trim() === "");
+
         if (isEmpty) {
+          newErrors[key] = t("Required");
+        }
+        if ((key === "city" || key === "country") && (value === "" || value === "0" || !value)) {
           newErrors[key] = t(`Required`);
         }
+        if (key === "phone" && value && !/^\d+$/.test(value.toString())) {
+          newErrors[key] = t("Phone must contain only numbers");
+        }
+        if (key === "email" && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.toString())) {
+          newErrors[key] = t("Invalid email address");
+        }
+        if (key === "summary" && value && !isValidSummary(value.toString())) {
+          newErrors[key] = t("Summary must contain at least 200 letters.");
+        }
       });
-      setLangErros(newErrors);
+      if (Object.keys(newErrors).length > 0) {
+        console.log("Errors found:", newErrors);
+        setErrors(newErrors);
+        toast.error(t("Please fill all required fields correctly"));
+        return;
+      }
       if (Object.keys(newErrors).length === 0) {
-
-        const updatedResume: IResume = {
-          ...resumeData,
-          languages: updatedLanguages,
-        };
-
-        setResumeData(updatedResume);
-        localStorage.setItem("resumeData", JSON.stringify(updatedResume));
-
-        setAddLangs({
-          id: 0,
-          language: '',
-          proficiency: ''
-        });
-
-        setLangId(0); // Reset editing mode
+        navigate("/build-resume/add-educ");
       }
 
     } catch (error) {
-      console.error("Failed to add language:", error);
+      console.log(error);
+
+    } finally {
+      setLoading(false)
+
     }
   };
 
 
 
-  const getLangById = (langId: number) => {
-    setLangId(langId)
 
-    const findLang: ILanguage = resumeData.languages?.find((lang: ILanguage) => lang.id == langId)!
-    if (findLang) {
-      setAddLangs({
-        language: findLang.language,
-        proficiency: findLang.proficiency,
-      })
-    }
-  }
-  const deleteEdu = (langId: number) => {
-    const updatedLang = resumeData.languages?.filter(
-      (lang) => lang.id !== langId
-    );
 
-    const updatedResume: IResume = {
-      ...resumeData,
-      languages: updatedLang,
-    };
-
-    setResumeData(updatedResume);
-    localStorage.setItem("resumeData", JSON.stringify(updatedResume));
-  };
 
   useEffect(() => {
     const tempId = JSON.parse(localStorage.getItem('tempId') || "null");
@@ -491,14 +498,15 @@ const Fill = () => {
   }
   const handleChangeCity = async (field: keyof IResume, value: number) => {
     const findCity = governs.find((city) => city.id === value);
+    if (!findCity) return;
     await getProvinces(value || 0)
     const updatedResume = {
       ...resumeData,
       [field]: findCity,
     };
-    await getProvinces(findCity?.id!)
     setResumeData(updatedResume);
-    localStorage.setItem("resumeData", JSON.stringify(updatedResume)); // ✅ الكائن كله مش الاسم بس
+    localStorage.setItem("resumeData", JSON.stringify(updatedResume));
+    setErrors(prev => ({ ...prev, city: "" }));
   };
   const handleChangeProvince = async (field: keyof IResume, value: number) => {
     const findProv = provinces.find((prov) => prov.id === value);
@@ -510,6 +518,10 @@ const Fill = () => {
     await getVillages(findProv?.id!)
     setResumeData(updatedResume);
     localStorage.setItem("resumeData", JSON.stringify(updatedResume));
+    setErrors({
+      ...errors,
+      province: ""
+    })
   };
   const handleChangeVillage = (field: keyof IResume, value: number) => {
     const findVillage = villages.find((prov) => prov.id === value);
@@ -520,17 +532,48 @@ const Fill = () => {
 
     setResumeData(updatedResume);
     localStorage.setItem("resumeData", JSON.stringify(updatedResume));
+
+    setErrors({
+      ...errors,
+      village: value > 0 ? "" : t("Required")
+    })
+
   };
 
+  useEffect(() => {
+    const resume = JSON.parse(localStorage.getItem('resumeData') || "null") ?? sampleResume?.resume;
+    const myTempId = JSON.parse(localStorage.getItem('tempId')!);
+    const storedLinks = Array.isArray(resume.personal_Links) ? resume.personal_Links : ['', ''];
+    setLinks(storedLinks);
+    if (myTempId > 0) {
+      setTempId(myTempId);
+      setResumeData(resume);
+    }
+  }, []);
 
+  const addNewLink = () => {
+    const updated = [...links, ""];
+    setLinks(updated);
+    handleAddLink(updated);
+  };
+
+  const removeLink = (index: number) => {
+    const updated = [...links];
+    updated.splice(index, 1);
+    setLinks(updated);
+    handleAddLink(updated);
+  };
   return (
     <div
       className={`overflow-y-auto hide-scrollbar h-screen w-full transition-colors duration-300 ${isDark ? "bg-gray-900 text-white" : "bg-gray-50 text-black"
         }`}
     >
-
+      {loading &&
+        <div className='min-h-screen items-center flex justify-center bg-gray-900/90 fixed inset-0 z-100'>
+          <MattlobSpinner variant="orbit" size="md" color="white" />
+        </div>}
       <div className="grid grid-cols-12 h-full">
-        <div className="col-span-2">
+        <div className="lg:col-span-2 col-span-12">
           <SideBar />
         </div>
 
@@ -578,7 +621,7 @@ const Fill = () => {
                   ? "border-gray-700 bg-gray-800 text-white"
                   : "border-gray-300 bg-white text-black"
                   }`}
-                label={t("Full name")}
+                label={t("First name")}
                 onChange={(e) => handleChange("full_name", e.target.value)}
                 errorMessage={errors.full_name}
                 value={resumeData?.full_name}
@@ -590,14 +633,18 @@ const Fill = () => {
                 label={t("Select Country")}
                 onChange={(e) => handleChangeCountry("country", Number(e.target.value))}
                 errorMessage={errors.country}
-                value={resumeData.country?.id}
+                value={resumeData.country?.id || 0}
                 oneValue={
                   <>
-                    {countries?.map((country: ICountry, index: number) => {
+                    {countries?.map((country: ICountry) => {
+                      const key = `${lang}_name` as keyof ICountry;
+                      const name = country[key]?.toString();
+
                       return (
-                        <option key={index} value={country.id}>
-                          {lang === "en" ? country?.en_name?.charAt(0).toUpperCase() +
-                            country.en_name?.slice(1)! : country.ar_name}
+                        <option key={country.id} value={country.id}>
+                          {name
+                            ? name.charAt(0).toUpperCase() + name?.slice(1)
+                            : t("Choose")}
                         </option>
                       );
                     })}
@@ -614,14 +661,18 @@ const Fill = () => {
                 label={t("Select City")}
                 onChange={(e) => handleChangeCity("city", Number(e.target.value))}
                 errorMessage={errors.city}
-                value={resumeData.city?.id}
+                value={resumeData.city?.id || 0}
                 oneValue={
                   <>
-                    {governs?.map((city: IGovernment, index: number) => {
+                    {governs?.map((country: ICountry) => {
+                      const key = `${lang}_name` as keyof ICountry;
+                      const name = country[key]?.toString();
+
                       return (
-                        <option key={index} value={city.id}>
-                          {lang === "en" ? city?.en_name?.charAt(0).toUpperCase() +
-                            city.en_name?.slice(1)! : city.ar_name}
+                        <option key={country.id} value={country.id}>
+                          {name
+                            ? name.charAt(0).toUpperCase() + name?.slice(1)
+                            : t("Choose")}
                         </option>
                       );
                     })}
@@ -638,14 +689,18 @@ const Fill = () => {
                 label={t("Province")}
                 onChange={(e) => handleChangeProvince("province", Number(e.target.value))}
                 errorMessage={errors.province}
-                value={resumeData.province?.id}
+                value={resumeData.province?.id || 0}
                 oneValue={
                   <>
-                    {provinces?.map((city: IGovernment, index: number) => {
+                    {provinces?.map((country: ICountry) => {
+                      const key = `${lang}_name` as keyof ICountry;
+                      const name = country[key]?.toString();
+
                       return (
-                        <option key={index} value={city.id}>
-                          {lang === "en" ? city?.en_name?.charAt(0).toUpperCase() +
-                            city.en_name?.slice(1)! : city.ar_name}
+                        <option key={country.id} value={country.id}>
+                          {name
+                            ? name.charAt(0).toUpperCase() + name?.slice(1)
+                            : t("Choose")}
                         </option>
                       );
                     })}
@@ -662,13 +717,18 @@ const Fill = () => {
                 label={t("Village")}
                 onChange={(e) => handleChangeVillage("village", Number(e.target.value))}
                 errorMessage={errors.village}
+                value={resumeData.village?.id || 0}
                 oneValue={
                   <>
-                    {villages?.map((village: IVillage, index: number) => {
+                    {villages?.map((country: ICountry) => {
+                      const key = `${lang}_name` as keyof ICountry;
+                      const name = country[key]?.toString();
+
                       return (
-                        <option key={index} value={village.id}>
-                          {lang === "en" ? village?.en_name?.charAt(0).toUpperCase() +
-                            village.en_name?.slice(1)! : village.ar_name}
+                        <option key={country.id} value={country.id}>
+                          {name
+                            ? name.charAt(0).toUpperCase() + name?.slice(1)
+                            : t("Choose")}
                         </option>
                       );
                     })}
@@ -695,7 +755,6 @@ const Fill = () => {
 
             <div className="lg:col-span-4 col-span-12"> <label htmlFor="phone">{t("Phone")}</label>
               <div dir={"ltr"} className="w-full">
-
                 <PhoneInput
                   country={"eg"}
                   value={resumeData.phone || ""}
@@ -728,7 +787,7 @@ const Fill = () => {
                 />
 
                 {errors.phone && (
-                  <p className="text-red-500 text-sm mt-1">{errors.phone}</p>
+                  <p className={`text-red-500 text-sm mt-1 ${lang === 'ar' ? "text-right" : ""}`}>{errors.phone}</p>
                 )}
               </div>
             </div>
@@ -747,7 +806,7 @@ const Fill = () => {
               />
             </div>
             <div className="lg:col-span-4 col-span-12">
-              <Input
+              {/* <Input
                 className={`w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500 transition ${isDark
                   ? "border-gray-700 bg-gray-800 text-white"
                   : "border-gray-300 bg-white text-black"
@@ -757,7 +816,20 @@ const Fill = () => {
                 value={resumeData?.birth_date}
                 type="date"
                 label={t("Date of birth")}
-              />
+              /> */}
+              <div className="lg:col-span-4 col-span-12">
+                <DatePicker
+                  label={t("Date of birth")}
+                  language={lang as "ar" | "en"}
+                  value={resumeData.birth_date}
+                  name={"birth_date"}
+                  onChange={(e) => handleChange("birth_date", e.target.value)}
+                  className=""
+                />
+                {errors.birth_date && (
+                  <p className="mt-1 text-red-500 text-sm">{errors.birth_date}</p>
+                )}
+              </div>
             </div>
 
             <div className="lg:col-span-4 col-span-12">
@@ -769,7 +841,7 @@ const Fill = () => {
                 oneValue={
                   <>
                     {Marital.map((state, index) => {
-                      return <option key={index}>{t(state)}</option>;
+                      return <option key={index} value={state}>{t(state)}</option>;
                     })}
                   </>
                 }
@@ -798,14 +870,15 @@ const Fill = () => {
 
             <div className="lg:col-span-4 col-span-12">
               <Select
-                label={t("Military status")}
-                onChange={(e) => handleChange("military_status", e.target.value)}
-                errorMessage={errors.military_status}
-                value={resumeData?.military_status}
+                label={t("Gender")}
+                name="gender"
+                errorMessage={errors.gender}
+                value={resumeData?.gender}
+                onChange={(e) => handleChange("gender", e.target.value)}
                 oneValue={
                   <>
-                    {Military.map((state, index) => {
-                      return <option key={index}>{t(state)}</option>;
+                    {gender.map((state, index) => {
+                      return <option key={index} value={state}>{t(state)}</option>;
                     })}
                   </>
                 }
@@ -815,7 +888,66 @@ const Fill = () => {
                   }`}
               />
             </div>
+            <div className="lg:col-span-4 col-span-12">
+              <Select
+                label={resumeData.gender === t("Male") ? t("Military status") : t("Public service")}
+                onChange={(e) => handleChange("military_status", e.target.value)}
+                errorMessage={errors.military_status}
+                value={resumeData?.military_status}
+                oneValue={
+                  <>
+                    {Military.map((state, index) => {
+                      return <option key={index} value={state}>{t(state)}</option>;
+                    })}
+                  </>
+                }
+                className={`w-full border rounded-md px-3 py-3 focus:outline-none focus:ring-2 focus:ring-sky-500 ${isDark
+                  ? "bg-gray-800 border-gray-700 text-gray-100"
+                  : "bg-white border-gray-300 text-black"
+                  }`}
+              />
+            </div>
+            <div className="col-span-12">
+              <h1 className="text-xl text-sky-800 font-semibold mb-2">{t("links")} :</h1>
+              <div className="grid grid-cols-1 gap-4">
+                {links?.map((link, index) => (
+                  <div key={index} className="flex gap-2 items-center w-full" dir="ltr">
+                    <div className="grid grid-cols-1 w-full">
+                      <Input
+                        name={index.toString()}
+                        label={index === 0
+                          ? "GitHub"
+                          : index === 1
+                            ? "Linked in"
+                            : `${t("Other Link")} ${index - 1 + 1}`}
+                        value={link}
+                        onChange={(e) => handleLinkChange(index, e.target.value)}
+                        className={`w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500 transition ${isDark
+                          ? "bg-gray-800 border-gray-700 text-gray-100 placeholder-gray-400"
+                          : "border-gray-300 text-gray-900"}`} />
+                    </div>
+                    {index >= 2 && (
+                      <button
+                        type="button"
+                        onClick={() => removeLink(index)}
+                        className={`px-1 mt-4 hover:underline cursor-pointer transition ${isDark ? "text-red-400 hover:text-red-300" : "text-red-500"}`}
+                      >
+                        <Trash2 size={17} />
+                      </button>
+                    )}
+                  </div>
+                ))}
 
+                <Button
+                  className={`mb-10 font-bold p-2 rounded-md transition-all ${isDark
+                    ? "bg-sky-600 text-gray-100 hover:bg-sky-500"
+                    : "bg-sky-200 text-black hover:bg-sky-300"}`}
+                  title1={t("Add more links")}
+                  titleClassname1="px-2"
+                  onClick={addNewLink}
+                  iconClass="fa fa-plus" />
+              </div>
+            </div>
             <div className="col-span-12 mb-10">
               <div className="w-full ">
                 <label
@@ -835,145 +967,14 @@ const Fill = () => {
                   placeholder={t("Write a brief summary about yourself...")}
                   value={resumeData?.summary}
                 />
-                {summaryError && (
-                  <p className="text-sm text-red-500 mt-1">
-                    {t("Summary must contain at least 200 letters.")}
-                  </p>
-                )}
+                <p className="text-sm text-red-500 mt-1">
+                  {errors.summary}
+                </p>
               </div>
             </div>
-            <div className="lg:col-span-5 col-span-12">
-              <Select
-                label={t("Select languages")}
-                onChange={(e) => handleChangeLang("language", e.target.value)}
-                errorMessage={langErrors.language}
-                value={addLangs.language}
-                oneValue={
-                  <>
-                    {languages.map((state, index) => {
-                      return <option key={index}>{state}</option>;
-                    })}
-                  </>
-                }
-                className={`w-full border rounded-md px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-sky-500 ${isDark
-                  ? "bg-gray-800 border-gray-700 text-gray-100"
-                  : "bg-white border-gray-300 text-black"
-                  }`}
-              />
-            </div>
-            <div className="lg:col-span-5 col-span-12">
-              <Select
-                label={t("Language proficiency")}
-                onChange={(e) => handleChangeLang("proficiency", e.target.value)}
-                errorMessage={langErrors.proficiency}
-                value={addLangs.proficiency}
-                oneValue={
-                  <>
-                    {langProfs.map((state, index) => {
-                      return <option key={index}>{t(state)}</option>;
-                    })}
-                  </>
-                }
-                className={`w-full border rounded-md px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-sky-500 ${isDark
-                  ? "bg-gray-800 border-gray-700 text-gray-100"
-                  : "bg-white border-gray-300 text-black"
-                  }`}
-              />
-            </div>
-            <div className="lg:col-span-2 col-span-12 flex justify-center items-center lg:py-5">
-              <Button
-                btnContentClassname="p-0"
-                onClick={addLang}
-                buttonContent={
-                  <div
-                    title={langId > 0 ? "Update Language" : "Add Language"}
-                    className="bg-indigo-600 hover:scale-110 hover:shadow-md transition-all duration-700 p-2 flex justify-center rounded-full text-center text-white"
-                  >
-                    <p>{langId > 0 ? <Edit /> : <PlusCircle />}</p>
-                  </div>
-                }
-              />
-            </div>
-            <div className="col-span-12 grid grid-cols-12 py-10 gap-5">
-              {resumeData?.languages
-                ?.filter((lang) =>
-                  !sampleResume.resume?.languages?.some(
-                    (sample) =>
-                      JSON.stringify({ ...sample, id: undefined }) ===
-                      JSON.stringify({ ...lang, id: undefined })
-                  )
-                )
-                .map((lang, index) => {
-                  return (
-                    <div key={index} className="group lg:col-span-4 col-span-12">
-                      <div
-                        className={`rounded-xl shadow-sm border hover:shadow-md transition-all duration-300 p-6 ${isDark
-                          ? "bg-gray-800 border-gray-700 hover:border-sky-700"
-                          : "bg-white border-gray-100 hover:border-gray-200"
-                          }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center space-x-4 flex-1">
-                            <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center flex-shrink-0">
-                              <Globe className="w-5 h-5 text-white" />
-                            </div>
 
-                            <div className="flex-1">
-                              <h3
-                                className={`font-semibold text-lg mb-1 ${isDark ? "text-gray-100" : "text-gray-800"
-                                  }`}
-                              >
-                                {t(`${lang.language}`)}
-                              </h3>
-                              <div className="flex items-center space-x-3">
-                                <span
-                                  className={`px-3 py-1 rounded-full text-xs font-medium border ${getProficiencyColor(
-                                    t(lang.proficiency!)
-                                  )}`}
-                                >
-                                  {t(lang.proficiency!)}
-                                </span>
-                                <span
-                                  className="text-amber-400 text-sm"
-                                  title={`${t(lang.proficiency!)} level`}
-                                >
-                                  {getProficiencyIcon(t(lang.proficiency!))}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
 
-                          <div className="flex items-center space-x-2 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-200">
-                            <Button
-                              btnContentClassname="p-2 hover:bg-green-50 rounded-lg transition-colors duration-200"
-                              className="flex items-center justify-center"
-                              buttonContent={
-                                <Pen
-                                  onClick={() => getLangById(lang.id!)}
-                                  className="text-green-600 hover:text-green-700 cursor-pointer"
-                                  size={16}
-                                />
-                              }
-                            />
-                            <Button
-                              btnContentClassname="p-2 hover:bg-red-50 rounded-lg transition-colors duration-200"
-                              className="flex items-center justify-center"
-                              buttonContent={
-                                <Trash2
-                                  color="#dc2626"
-                                  size={16}
-                                  onClick={() => deleteEdu(lang.id!)}
-                                  className="hover:text-red-700 cursor-pointer"
-                                />
-                              }
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-            </div>
+
           </form>
         </div>
 
@@ -993,55 +994,63 @@ const Fill = () => {
                   onClick={() => setShowPreview(!showPreview)}
                 />
               </div>
-              <div className="py-5 max-h-150 overflow-y-auto hide-scrollbar rounded">
-                <Templates
+              <div mirror-id="modal-preview-container" className="py-5 max-h-150 overflow-y-auto hide-scrollbar rounded flex justify-center">
+                <TemplatePreview
                   selectedTempId={tempId}
-                  resume={{ ...sampleResume, ...resumeData }}
+                  resume={{ ...sampleResume.resume, ...resumeData }}
                   color={resumeColor}
+                  scale={0.7}
                 />
               </div>
             </div>
           </div>
         ) : null}
 
-        <div
-          className={`col-span-12 fixed bottom-0 right-0 p-2 w-full border shadow-md transition-colors duration-300 z-50 ${isDark
-            ? "bg-gray-800 border-gray-700 text-white"
-            : "bg-white border border-gray-200 text-black"
-            }`}
-        >
-          <div className="flex justify-center lg:justify-end">
-            <div className="flex lg:gap-5 gap-10 text-lg font-bold">
-              <Button
-                className={`rounded-md p-2 transition-all duration-300 border shadow-sm hover:shadow-md hover:bg-sky-100 ${isDark ? "text-white border-white shadow-white" : "border-sky-200 text-sky-600"
-                  }`}
-                onClick={() => navigate(-1)}
-                btnTitle="Go Previous"
-                buttonContent={<div className="text-sm flex items-center justify-center w-20">
-                  {lang === "en" ? <ChevronLeft size={17} /> : <ChevronRight size={17} />}
+
+      </div>
+      <div
+        className={`fixed bottom-0 ${lang === 'ar' ? "left-0" : "right-0"} lg:w-[calc(100%-16.666%)] w-full p-2 shadow-md transition-colors duration-300 ${isDark ? "bg-gray-800 text-white" : "bg-white text-black"
+          }`}
+      >
+        <div className="lg:px-8">
+
+          <div className="flex justify-between  w-full">
+            <Button
+              className={`rounded-full p-4 bg-sky-500 text-white transition-all duration-300 border shadow-sm hover:shadow-md ${isDark ? "text-white border-white shadow-white" : "border-sky-200 text-sky-600"
+                }`}
+              onClick={() => navigate(-1)}
+              btnTitle="Go Previous"
+              buttonContent={
+                <div className={`text-sm flex items-center justify-center w-20`}>
+                  {lang === "ar" ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
                   <p className="text-sm">{t("Previous")}</p>
-                </div>}
-              />{" "}
-              <Button
-                onClick={() => setShowPreview(true)}
-                btnTitle="Show Preview"
-                className={`rounded-md p-2 transition-all duration-300 border shadow-sm hover:shadow-md hover:bg-sky-100 ${isDark ? "text-white border-white shadow-white" : "border-sky-200 text-sky-600"
-                  }`}
-                buttonContent={<div className="flex items-center w-32 justify-center gap-1"><Eye /> <p className="text-sm">{t("Preview")}</p></div>}
-              />
-              <Button
-                onClick={handleNext}
-                btnTitle="Go Next"
-                buttonContent={<div className="text-sm flex items-center justify-center w-20">
+                </div>
+              }
+            />
+
+            <Button
+              onClick={() => setShowPreview(true)}
+              btnTitle="Show Preview"
+              className={`rounded-full p-2 bg-sky-500 text-white transition-all duration-300 border shadow-sm hover:shadow-md  ${isDark ? "text-white border-white shadow-white" : "border-sky-200 text-sky-600"
+                }`}
+              buttonContent={<div className="flex items-center w-32 justify-center gap-1"><Eye /> <p className="text-sm">{t("Preview")}</p></div>}
+            />
+            <Button
+              onClick={handleNext}
+              btnTitle="Go Next"
+              className={`rounded-full p-4 bg-sky-500 text-white transition-all duration-300 border shadow-sm hover:shadow-md ${isDark ? "text-white border-white shadow-white" : "border-sky-200 text-sky-600"
+                }`}
+              buttonContent={
+                <div className={`text-sm flex items-center justify-center w-20`}>
                   <p className="text-sm">{t("Next")}</p>
-                  {lang === "en" ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
-                </div>}
-                className={`rounded-md p-2 transition-all duration-300 border shadow-sm hover:shadow-md hover:bg-sky-100 ${isDark ? "text-white border-white shadow-white" : "border-sky-200 text-sky-600"
-                  }`}
-              />
-            </div>
+                  {lang === "ar" ? <ChevronLeft size={17} /> : <ChevronRight size={17} />}
+                </div>
+              }
+            />
+
           </div>
         </div>
+
       </div>
     </div>
   )

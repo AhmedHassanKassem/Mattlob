@@ -1,247 +1,352 @@
-import { ArrowRight, Zap, Layout, Share2, CheckCircle, Sparkles, ArrowLeft } from "lucide-react"
+import { ArrowRight, Sparkles, Star, Play, X } from "lucide-react"
 
 import { useSelector } from "react-redux"
 import { RootState } from "../../Redux/store"
 import { useTranslation } from "react-i18next"
+import Workflow from "./CirclePath"
+import CVSteps from "./CVSteps"
+import OpportunitiesSection from "../../Containers/HomeSlider"
+import ScrollAnimation from "../ScrollAnimation/ScrollAnimation"
+import { useEffect, useState } from "react"
+import { useNavigate, Link } from "react-router-dom"
+import { axiosInst } from "../../axios/axios"
+import { ITraining } from "../../Interfaces/interface"
+import ScrollToTop from "../ScrollToTop/ScrollToTop"
 
 const Home = () => {
-  const {t} = useTranslation()
-const isDark = useSelector((state : RootState)=> state.isDark.isDark)
-const lang = useSelector((state : RootState)=> state.lang.lang)
-  const templates = [
-    { name: "Modern", icon: "✨", desc: "Clean and contemporary" },
-    { name: "Professional", icon: "💼", desc: "Corporate style" },
-    { name: "Creative", icon: "🎨", desc: "Stand out design" },
-    { name: "Minimal", icon: "📄", desc: "Simple and elegant" },
-  ]
+  const navigate = useNavigate()
+  const [showVideo, setShowVideo] = useState(false)
+  const [link, setLink] = useState("")
+  const { t } = useTranslation()
+  const isDark = useSelector((state: RootState) => state.isDark.isDark)
+  const token = useSelector((state: RootState) => state.token.token)
+  const [courses, setCourses] = useState<ITraining[]>([])
+  const lang = useSelector((state: RootState) => state.lang.lang)
+  const [status, setStatus] = useState<"loading" | "ready" | "notfound">("loading");
 
-  const features = [
-    {
-      icon: <Zap className="w-6 h-6" />,
-      title: "Quick Build",
-      desc: "Create your resume in minutes with our intuitive editor",
-    },
-    {
-      icon: <Layout className="w-6 h-6" />,
-      title: "Beautiful Templates",
-      desc: "Choose from professionally designed resume templates",
-    },
-    {
-      icon: <Share2 className="w-6 h-6" />,
-      title: "Easy Sharing",
-      desc: "Export as PDF or share your resume directly",
-    },
-    {
-      icon: <CheckCircle className="w-6 h-6" />,
-      title: "ATS Friendly",
-      desc: "Optimized for Applicant Tracking Systems",
-    },
-  ]
+  const getCourses = async () => {
+    try {
+      await axiosInst.get("/api/Home/GetLastCourses", {
+        headers: {
+          'Content-Type': `application/json`,
+          'Language': `${lang}`,
+        }
+      }).then((res) => {
+        if (res.status === 200) {
+          console.log(res);
 
-  const stats = [
-    { number: "50K+", label: "Resumes Created" },
-    { number: "95%", label: "Success Rate" },
-    { number: "100+", label: "Templates" },
-  ]
+          setCourses(res.data.data)
+        }
+      })
+    } catch (error) {
+      console.log(error);
 
+    }
+
+  }
+
+  useEffect(() => {
+    getCourses()
+    getVideoModal()
+  }, [])
+
+  const latestCourses = courses.slice(0, 3)
+
+
+
+
+  /// home video modal
+
+  const embedLink = link?.replace(
+    /https?:\/\/(?:www\.)?vimeo\.com\/(\d+)/,
+    "https://player.vimeo.com/video/$1"
+  );
+
+  useEffect(() => {
+    if (embedLink === undefined || embedLink === null) {
+      setStatus("loading");
+    } else if (embedLink.trim() === "") {
+      setStatus("notfound");
+    } else if (embedLink.includes("http")) {
+      setStatus("ready");
+    } else {
+      setStatus("notfound");
+    }
+  }, [embedLink]);
+
+  const getVideoModal = async () => {
+    const getVidModal = sessionStorage.getItem('dismissVid')
+    await axiosInst.get(`/api/Home/GetPromoByType?type_id=${1}`, {
+      headers: {
+        'Content-Type': `application/json`,
+        'Language': `${lang}`,
+      }
+    }).then((res) => {
+      if (res.status === 200) {
+        setLink(res.data.data.link)
+        if(getVidModal === null){
+          setShowVideo(true)
+        }     
+      }
+    })
+
+  }
+  const handleDismissVideo = ()=>{
+    setShowVideo(false)
+    sessionStorage.setItem('dismissVid' , showVideo.toString())
+  }
   return (
-    <div className={`min-h-screen transition-colors duration-300 ${isDark ? "bg-gray-900 text-white" : "bg-gradient-to-b from-blue-50 via-white to-blue-50 text-gray-900"}`}>
+    <div className={`min-h-screen transition-colors duration-300 ${isDark ? "bg-gray-900 text-white" : "bg-gradient-to-b from-sky-50 via-white to-sky-50 text-gray-900"}`}>
+      {showVideo ? (
+        <div
+          onClick={handleDismissVideo}
+          className="fixed inset-0 bg-gray-900/90 z-50 flex justify-center animate__animated animate__fadeIn"
+        >
+          <div
+            className={`mt-4 animate__animated animate__fadeInUp  rounded-xl ${isDark ? "bg-gray-800" : ""
+              }`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-end py-1" title={t("Close")}>
+              <X
+                className={`text-gray-500 hover:scale-112 hover:text-red-500 bg-white/80 p-1 rounded-full`}
+                size={30}
+
+                onClick={handleDismissVideo}
+              />
+            </div><h3 className="text-white text-4xl text-center py-5">Welcome to Mattlob</h3>
+            <div className="rounded-2xl w-180  overflow-hidden  ">
+              <div className="relative aspect-video bg-black group">
+
+
+                {status !== "loading" && (
+                  <div className="absolute left-0 right-0 flex items-center justify-center min-h-[450px]">
+                    <div className="w-10 h-10 border-4 border-white/30 border-t-white rounded-full animate-spin"></div>
+                  </div>
+                )}
+
+                {status === "ready" && (
+                  <div className="relative w-full h-full min-h-[450px]">
+
+                    <iframe
+
+                      src={embedLink}
+                      width="100%"
+                      height="100%"
+                      allow="autoplay; fullscreen;"
+                      allowFullScreen
+                      className="w-full h-full"
+                    />
+                  </div>
+                )}
+
+                {status === "notfound" && (
+                  <div className="text-white text-center flex flex-col items-center justify-center gap-2 min-h-[500px] text-sm">
+                    <img src="/notFoundVid.png" alt="notFoundVid" width={80} />
+                    <div>{t("Video not found")}</div>
+                  </div>
+                )}
+
+
+
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      <OpportunitiesSection />
+
+      {/* About Section 1: Resume Builder */}
       
-      <section className="pt-20 pb-32 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid md:grid-cols-2 gap-12 items-center">
 
-            <div className="space-y-6">
-              <div className="inline-block">
-                <span className={`px-4 py-2 rounded-full text-sm font-semibold ${isDark ? "bg-blue-900 text-blue-300" : "bg-blue-100 text-blue-700"}`}>
-                  ✨ {t("Build Your Professional Resume")}
-                </span>
-              </div>
-
-              <h1 className="text-5xl sm:text-6xl font-bold leading-tight bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">
-                {t("Stand Out")} <br /> {t("Get Hired")}
-              </h1>
-
-              <p className={`text-xl leading-relaxed ${isDark ? "text-gray-300" : "text-gray-600"}`}>
-{t("Create a stunning, professional resume in minutes. Impress employers with our beautifully crafted templates and powerful tools.")}              </p>
-
-              <div className="flex flex-col sm:flex-row gap-4 pt-4">
-                <button className="px-8 py-4 rounded-lg font-semibold bg-gradient-to-r from-blue-600 to-cyan-600 text-white hover:shadow-lg hover:shadow-blue-500/50 transition-all duration-200 flex items-center justify-center gap-2 group">
-                  {t("Get Started")}
-                  
-                  {lang === "en" ?<ArrowRight className="group-hover:translate-x-1 transition-transform" size={20} /> : <ArrowLeft className="group-hover:translate-x-1 transition-transform" size={20} />}
-                </button>
-                <button className={`px-8 py-4 rounded-lg font-semibold border-2 transition-all duration-200 ${isDark ? "border-gray-600 hover:bg-gray-800" : "border-gray-300 hover:bg-gray-100"}`}>
-                  {t("View Templates")}
-                </button>
-              </div>
-
-              {/* Stats */}
-              <div className="grid grid-cols-3 gap-4 pt-8">
-                {stats.map((stat, idx) => (
-                  <div key={idx}>
-                    <p className="text-2xl font-bold text-blue-600">{stat.number}</p>
-                    <p className={`text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}>{t(stat.label)}</p>
-                  </div>
-                ))}
-              </div>
+      {/* Workflow Section */}
+      <ScrollAnimation animation="fade-up" delay={100}>
+        <section className={`py-20 px-4 sm:px-6 lg:px-8 ${isDark ? "bg-gray-800/30" : "bg-sky-50/30"}`}>
+          <div className="max-w-7xl mx-auto">
+            <div className="text-center mb-16">
+              <h2 className="text-4xl font-bold mb-4">{t("HowMattlobWorks")}</h2>
             </div>
-
-            {/* Right Visual */}
-            <div className="lg:block relative hidden">
-              <div className={`relative h-100 rounded-2xl overflow-hidden shadow-2xl ${isDark ? "bg-gray-800" : "bg-white"}`}>
-                {/* Mock Resume */}
-                <div className="p-6 h-full flex flex-col">
-                  <div className="bg-gradient-to-r from-blue-600 to-cyan-600 h-16 rounded-lg mb-4"></div>
-                  <div className="space-y-3 flex-1">
-                    <div className={`h-3 rounded ${isDark ? "bg-gray-700" : "bg-gray-200"}`}></div>
-                    <div className={`h-3 rounded ${isDark ? "bg-gray-700" : "bg-gray-200"}`}></div>
-                    <div className={`h-3 rounded w-2/3 ${isDark ? "bg-gray-700" : "bg-gray-200"}`}></div>
-                  </div>
-                  <div className="space-y-2">
-                    <div className={`h-2 rounded ${isDark ? "bg-gray-700" : "bg-gray-200"}`}></div>
-                    <div className={`h-2 rounded w-3/4 ${isDark ? "bg-gray-700" : "bg-gray-200"}`}></div>
-                  </div>
-                </div>
-
-                {/* Floating Badge */}
-                <div className="absolute bottom-1 right-1 bg-gradient-to-r from-green-400 to-emerald-600 text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-2 font-semibold">
-                  <CheckCircle size={20} />
-                  {t("Ready to Download")}
-                </div>
-              </div>
-
-              {/* Background Glow */}
-              <div className="absolute inset-0 -z-10 rounded-2xl blur-2xl opacity-20 bg-gradient-to-r from-blue-600 to-cyan-600"></div>
+            <div className="">
+              <Workflow />
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </ScrollAnimation>
 
-      {/* Features Section */}
-      <section className={`py-20 px-4 sm:px-6 lg:px-8 ${isDark ? "bg-gray-800/50" : "bg-white/50"}`}>
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold mb-4">{t("Why Choose Mattlob?")}</h2>
-            <p className={`text-xl ${isDark ? "text-gray-300" : "text-gray-600"}`}>
-              {t("Powerful features designed to help you succeed")}
-            </p>
+      {/* About Section 2: Training */}
+      <ScrollAnimation animation="fade-up" delay={100}>
+        <section className="py-20 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-12">
+            <div className={`flex-1 ${lang === 'ar' ? 'md:order-2' : 'md:order-1'}`}>
+              <img src="/illustrations/training.png" alt="Training" className="w-full max-w-lg mx-auto transform hover:scale-105 transition-transform duration-500" />
+            </div>
+            <div className={`flex-1 space-y-6 ${lang === 'ar' ? 'text-right' : 'text-left'} ${lang === 'ar' ? 'md:order-1' : 'md:order-2'}`}>
+              <span className="text-sky-500 font-bold tracking-wider uppercase text-sm">{t("Career Growth")}</span>
+              <h2 className="text-4xl font-bold leading-tight">{t("Training Section Title")}</h2>
+              <p className={`text-lg leading-relaxed ${isDark ? "text-gray-300" : "text-gray-600"}`}>
+                {t("Training Section Desc")}
+              </p>
+              <Link to={`/courses?lang=${lang}`} className="inline-flex items-center gap-2 px-6 py-3 bg-sky-600 text-white rounded-xl font-semibold hover:bg-sky-700 transition-all shadow-lg hover:shadow-sky-500/30">
+                {t("browse_courses")}
+                <Play size={18} fill="white" />
+              </Link>
+            </div>
           </div>
+        </section>
+      </ScrollAnimation>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {features.map((feature, idx) => (
-              <div
-                key={idx}
-                className={`p-6 rounded-xl transition-all duration-200 hover:shadow-lg ${
-                  isDark
-                    ? "bg-gray-700 hover:bg-gray-600"
-                    : "bg-white hover:bg-blue-50 border border-gray-200"
-                }`}
-              >
-                <div className="text-blue-600 mb-4">{feature.icon}</div>
-                <h3 className="text-lg font-bold mb-2">{t(feature.title)}</h3>
-                <p className={`${isDark ? "text-gray-300" : "text-gray-600"}`}>
-                  {t(feature.desc)}
-                </p>
-              </div>
-            ))}
+      
+
+      {/* About Section 3: Recruitment */}
+      <ScrollAnimation animation="fade-up" delay={100}>
+        <section className="py-20 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-12">
+            <div className={`flex-1 ${lang === 'ar' ? 'md:order-1' : 'md:order-2'}`}>
+              <img src="/illustrations/recruitment.png" alt="Recruitment" className="w-full max-w-lg mx-auto transform hover:scale-105 transition-transform duration-500" />
+            </div>
+            <div className={`flex-1 space-y-6 ${lang === 'ar' ? 'text-right' : 'text-left'}`}>
+              <span className="text-sky-500 font-bold tracking-wider uppercase text-sm">{t("Get Hired")}</span>
+              <h2 className="text-4xl font-bold leading-tight">{t("Recruitment Section Title")}</h2>
+              <p className={`text-lg leading-relaxed ${isDark ? "text-gray-300" : "text-gray-600"}`}>
+                {t("Recruitment Section Desc")}
+              </p>
+              <Link to={`/login?lang=${lang}`} className="inline-flex items-center gap-2 px-6 py-3 bg-sky-600 text-white rounded-xl font-semibold hover:bg-sky-700 transition-all shadow-lg hover:shadow-sky-500/30">
+                {t("signUp")}
+                <Sparkles size={18} />
+              </Link>
+            </div>
           </div>
-        </div>
-      </section>
-
-      {/* Templates Preview */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold mb-4">{t("Choose Your Template")}</h2>
-            <p className={`text-xl ${isDark ? "text-gray-300" : "text-gray-600"}`}>
-              {t("Professional templates for every industry")}
-            </p>
+        </section>
+      </ScrollAnimation>
+<ScrollAnimation animation="fade-up" delay={100}>
+        <section className="py-20 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-12">
+            <div className={`flex-1 ${lang === 'ar' ? 'md:order-1' : 'md:order-2'}`}>
+              <img src="/illustrations/resume_builder.png" alt="Resume Builder" className="w-full max-w-lg mx-auto transform hover:scale-105 transition-transform duration-500" />
+            </div>
+            <div className={`flex-1 space-y-6 ${lang === 'ar' ? 'text-right' : 'text-left'}`}>
+              <span className="text-sky-500 font-bold tracking-wider uppercase text-sm">{t("Stand Out")}</span>
+              <h2 className="text-4xl font-bold leading-tight">{t("Resume Section Title")}</h2>
+              <p className={`text-lg leading-relaxed ${isDark ? "text-gray-300" : "text-gray-600"}`}>
+                {t("Resume Section Desc")}
+              </p>
+              <Link to={`/build-resume/select-resume?lang=${lang}`} className="inline-flex items-center gap-2 px-6 py-3 bg-sky-600 text-white rounded-xl font-semibold hover:bg-sky-700 transition-all shadow-lg hover:shadow-sky-500/30">
+                {t("Create Resume Now")}
+                <ArrowRight className={`${lang === 'ar' ? 'rotate-180' : ''}`} size={20} />
+              </Link>
+            </div>
           </div>
+        </section>
+      </ScrollAnimation>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {templates.map((template, idx) => (
-              <div
-                key={idx}
-                className={`group cursor-pointer rounded-xl overflow-hidden transition-all duration-200 ${
-                  isDark
-                    ? "bg-gray-800 hover:bg-gray-700"
-                    : "bg-white hover:shadow-lg border border-gray-200"
-                }`}
-              >
-                <div className={`h-64 flex items-center justify-center text-5xl ${isDark ? "bg-gray-700" : "bg-gradient-to-br from-blue-100 to-cyan-100"}`}>
-                  {template.icon}
-                </div>
-                <div className="p-4">
-                  <h3 className="text-lg font-bold mb-1">{t(template.name)}</h3>
-                  <p className={`text-sm mb-4 ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-                    {t(template.desc)}
-                  </p>
-                  <button className="w-full px-4 py-2 rounded-lg font-semibold bg-gradient-to-r from-blue-600 to-cyan-600 text-white group-hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2">
-                    {t("Use Template")}
-                    <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8">
-        <div className={`max-w-4xl mx-auto rounded-2xl p-12 text-center ${isDark ? "bg-gradient-to-r from-blue-900 to-cyan-900" : "bg-gradient-to-r from-blue-600 to-cyan-600"}`}>
-          <h2 className="text-4xl font-bold text-white mb-4">{t("Ready to Build Your Resume?")}</h2>
-          <p className="text-blue-100 text-lg mb-8">
-            {t("Join thousands of professionals who've landed their dream jobs with Mattlob")}
-          </p>
-          <button className="px-8 py-4 rounded-lg font-semibold bg-white text-blue-600 hover:shadow-xl transition-all duration-200 flex items-center justify-center gap-2 mx-auto group">
-            <Sparkles size={20} />
-            {t("Create Resume Now")}
-            <ArrowRight className="group-hover:translate-x-1 transition-transform" size={20} />
-          </button>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className={`py-12 px-4 sm:px-6 lg:px-8 border-t ${isDark ? "border-gray-700 bg-gray-800" : "border-gray-200 bg-white"}`}>
-        <div className="max-w-7xl mx-auto">
-          <div className="grid md:grid-cols-4 gap-8 mb-8">
-            <div>
-              <h3 className="font-bold text-lg mb-4">{t("Mattlob")}</h3>
-              <p className={`text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-                {t("Build your professional resume in minutes")}
+      {/* CV Creation Steps */}
+      <CVSteps />
+      {/* Latest Courses Section */}
+      <ScrollAnimation animation="fade-up" delay={100}>
+        <section className={`py-20 px-4 sm:px-6 lg:px-8 ${isDark ? "bg-gray-800/30" : "bg-sky-50/30"}`}>
+          <div className="max-w-7xl mx-auto">
+            <div className="text-center mb-16">
+              <h2 className="text-4xl font-bold mb-4">{t("Latest Courses")}</h2>
+              <p className={`text-xl ${isDark ? "text-gray-300" : "text-gray-600"}`}>
+                {t("Explore our collection of premium courses taught by Mattlob")}
               </p>
             </div>
-            <div>
-              <h4 className="font-semibold mb-4">{t("Product")}</h4>
-              <ul className={`space-y-2 text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-                <li><a href="#" className="hover:text-blue-600 transition">{t("Templates")}</a></li>
-                <li><a href="#" className="hover:text-blue-600 transition">{t("Features")}</a></li>
-                <li><a href="#" className="hover:text-blue-600 transition">{t("Pricing")}</a></li>
-              </ul>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {latestCourses.map((course: ITraining, index: number) => (
+                <div
+                  key={index}
+                  onClick={() => {
+                    if (token) {
+                      navigate(`/courses/${course.id}?lang=${lang}`);
+                    } else {
+                      navigate(`/login?lang=${lang}`);
+                    }
+                  }}
+                  className={`group relative rounded-2xl overflow-hidden shadow-lg transition-all duration-300 hover:shadow-2xl cursor-pointer ${isDark ? "bg-gray-800 border border-gray-700" : "bg-white border border-gray-100"}`}
+                >
+                  <div className="relative h-64 overflow-hidden">
+                    <img
+                      src={course.image && course.image.length > 0
+                        ? `${axiosInst.defaults.baseURL}${course.image}`
+                        : "./No_Image_Available.jpg"}
+                      onError={(e) => { e.currentTarget.src = "./No_Image_Available.jpg"; }}
+                      alt={course.en_name}
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                    />
+                    {/* Hover Overlay with Play Button */}
+                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                      <div className="w-16 h-16 bg-sky-600 rounded-full flex items-center justify-center shadow-2xl transform scale-75 group-hover:scale-100 transition-transform duration-300">
+                        <Play size={32} fill="white" className="ml-1 text-white border-0" strokeWidth={0} />
+                      </div>
+                    </div>
+
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                    {course.rate! > 0 && (
+                      <div className="absolute top-4 right-4 bg-yellow-500 text-black px-2 py-1 rounded-full flex items-center gap-1 font-bold text-sm z-10">
+                        <Star size={14} fill="black" stroke="0" />
+                        {course.rate}
+                      </div>
+                    )}
+                  </div>
+
+                </div>
+              ))}
             </div>
-            <div>
-              <h4 className="font-semibold mb-4">{t("Company")}</h4>
-              <ul className={`space-y-2 text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-                <li><a href="#" className="hover:text-blue-600 transition">{t("About")}</a></li>
-                <li><a href="#" className="hover:text-blue-600 transition">{t("Blog")}</a></li>
-                <li><a href="#" className="hover:text-blue-600 transition">{t("Contact")}</a></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-4">{t("Legal")}</h4>
-              <ul className={`space-y-2 text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-                <li><a href="#" className="hover:text-blue-600 transition">{t("Privacy")}</a></li>
-                <li><a href="#" className="hover:text-blue-600 transition">Terms</a></li>
-              </ul>
+
+            <div className="mt-12 text-center">
+              <Link to={`/courses?lang=${lang}`} className="inline-flex items-center gap-2 text-sky-600 font-bold hover:gap-4 transition-all">
+                {t("View All Courses")}
+                <ArrowRight className={`${lang === 'ar' ? 'rotate-180' : ''}`} />
+              </Link>
             </div>
           </div>
-          <div className={`pt-8 border-t text-center text-sm ${isDark ? "border-gray-700 text-gray-400" : "border-gray-200 text-gray-600"}`}>
-            <p>&copy; {t("2025 Mattlob. All rights reserved.")}</p>
+        </section>
+      </ScrollAnimation>
+
+      {/* Footer */}
+      <ScrollAnimation animation="fade" delay={100}>
+        <footer className={`py-12 px-4 sm:px-6 lg:px-8 border-t ${isDark ? "border-gray-700 bg-gray-800" : "border-gray-200 bg-white"}`}>
+          <div className="max-w-7xl mx-auto">
+            <div className="grid md:grid-cols-4 gap-8 mb-8">
+              <div className={`${lang === 'ar' ? 'text-right' : 'text-left'}`}>
+                <h3 className="font-bold text-lg mb-4">{t("Mattlob")}</h3>
+                <p className={`text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}>
+                  {t("Build your professional resume in minutes")}
+                </p>
+              </div>
+              <div className={`${lang === 'ar' ? 'text-right' : 'text-left'}`}>
+                <h4 className="font-semibold mb-4">{t("Product")}</h4>
+                <ul className={`space-y-2 text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}>
+                  <li><Link to="/templates" className="hover:text-sky-600 transition">{t("Templates")}</Link></li>
+                  <li><Link to="/features" className="hover:text-sky-600 transition">{t("Features")}</Link></li>
+                  <li><Link to="/pricing" className="hover:text-sky-600 transition">{t("Pricing")}</Link></li>
+                </ul>
+              </div>
+              <div className={`${lang === 'ar' ? 'text-right' : 'text-left'}`}>
+                <h4 className="font-semibold mb-4">{t("Company")}</h4>
+                <ul className={`space-y-2 text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}>
+                  <li><Link to="/about" className="hover:text-sky-600 transition">{t("About")}</Link></li>
+                  <li><Link to="/blog" className="hover:text-sky-600 transition">{t("Blog")}</Link></li>
+                  <li><Link to="/contact-us" className="hover:text-sky-600 transition">{t("Contact")}</Link></li>
+                </ul>
+              </div>
+              <div className={`${lang === 'ar' ? 'text-right' : 'text-left'}`}>
+                <h4 className="font-semibold mb-4">{t("Legal")}</h4>
+                <ul className={`space-y-2 text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}>
+                  <li><Link to="/privacy" className="hover:text-sky-600 transition">{t("Privacy")}</Link></li>
+                  <li><Link to="/terms" className="hover:text-sky-600 transition">{t("Terms")}</Link></li>
+                </ul>
+              </div>
+            </div>
+            <div className={`pt-8 border-t text-center text-sm ${isDark ? "border-gray-700 text-gray-400" : "border-gray-200 text-gray-600"}`}>
+              <p>&copy; {t("2025 Mattlob. All rights reserved.")}</p>
+            </div>
           </div>
-        </div>
-      </footer>
+        </footer>
+      </ScrollAnimation>
+      <ScrollToTop />
     </div>
   )
 }

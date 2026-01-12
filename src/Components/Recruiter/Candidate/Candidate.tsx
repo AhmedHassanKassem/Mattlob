@@ -27,6 +27,7 @@ const Candidate = () => {
     const { t } = useTranslation()
     const [fileName, setFileName] = useState("");
     const [imgUrl, setImgUrl] = useState("");
+    const [errors, setErrors] = useState<Partial<Record<keyof typeof canForm, string>>>({});
 
     const [canForm, setCanForm] = useState({
         id:0,
@@ -207,7 +208,6 @@ const Candidate = () => {
 
 
 
-    const [errors, setErrors] = useState<Partial<Record<keyof typeof canForm, string>>>({});
     const range = (start: number, end: number): number[] => {
         return Array.from({ length: end - start + 1 }, (_, i) => start + i);
     };

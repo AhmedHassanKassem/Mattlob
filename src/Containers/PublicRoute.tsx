@@ -1,12 +1,15 @@
-import { Navigate } from "react-router";
+import { Navigate, useLocation } from "react-router";
 import { JSX } from "react";
 import { getCookie } from "../Utils/cookies";
 
 const PublicRoute = ({ children }: { children: JSX.Element }) => {
- const token = getCookie("token");
+  const token = getCookie("token");
+  const location = useLocation();
 
-  // لو مفيش token → رجع المستخدم على صفحة اللوجن
-  if (!token) {
+  // 👈 السماح بصفحات الـ OAuth بدون توكن
+  const oauthAllowed = ["/auth-loading", "/login", "/start"];
+
+  if (!token && !oauthAllowed.includes(location.pathname)) {
     return <Navigate to="/login" replace />;
   }
 

@@ -35,7 +35,7 @@ const OTPInput: React.FC<OTPInputProps> = ({ onChange }) => {
   }, [])
 
   return (
-   <div className="flex justify-center">
+   <div className="flex justify-center" dir="ltr">
      <div className="flex gap-4 justify-between">
       {otp.map((digit, index) => (
         <input

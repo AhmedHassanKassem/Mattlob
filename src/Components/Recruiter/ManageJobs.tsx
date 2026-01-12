@@ -18,6 +18,8 @@ const PostJob = () => {
   const [pageNum, setPageNum] = useState(1);
   const [jobModal, setJobModal] = useState(false);
   const [deleteModal, setDeleteModal] = useState(false);
+  const [errors, setErrors] = useState<Partial<Record<keyof typeof jobForm, string>>>({});
+
   const pageSize = 5
   const [pageNumbers, setPageNumbers] = useState<any>([]);
   const [jobTypes, setJobTypes] = useState<IJobTypes[]>([]);
@@ -71,7 +73,6 @@ const PostJob = () => {
     getJobSections()
   }, [])
 
-  const [errors, setErrors] = useState<Partial<Record<keyof typeof jobForm, string>>>({});
   const range = (start: number, end: number): number[] => {
     return Array.from({ length: end - start + 1 }, (_, i) => start + i);
   };

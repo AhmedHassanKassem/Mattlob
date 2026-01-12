@@ -13,6 +13,7 @@ interface SidebarProps {
 
 const DashboardSidebar: FC<SidebarProps> = ({isSidebarOpen }) => {
     const [isOpen, setIsOpen] = useState(false);
+    const [isOpenCourses, setIsOpenCourses] = useState(false);
     const navigate = useNavigate();
     const location = useLocation();
     const lang = useSelector((state : RootState)=> state.lang.lang)
@@ -147,11 +148,11 @@ const DashboardSidebar: FC<SidebarProps> = ({isSidebarOpen }) => {
                             <div className="absolute right-0 top-0 bottom-0 w-1 bg-sky-600 rounded-l-md"></div>
                         )}
                     </div>
-
+              
                     {/* Accordion Content */}
                     {isOpen && (
                         <div className={`${isSidebarOpen ? "pl-10" : "pl-4 flex flex-col"} py-2 space-y-2 text-white text-sm gap-2 `}>
-                            <div>
+                            <div className="px-5">
                                 <Button className={`${isSidebarOpen && currentPath == "add-candidate" ? "text-sky-600 bg-white p-1 rounded" : "p-1 text-white text-center"
                                     }`} onClick={() => goTo!("add-candidate")} buttonContent={<div className="flex gap-1 items-center">
                                         <PlusSquare size={18}
@@ -161,7 +162,7 @@ const DashboardSidebar: FC<SidebarProps> = ({isSidebarOpen }) => {
                                     </div>} />
                             </div>
 
-                            <div>
+                            <div className="px-5">
                                 <Button className={`${isSidebarOpen && currentPath == "all-candidates" ? "text-sky-600 bg-white p-1 rounded" : "p-1 text-white text-center"
                                     }`} onClick={() => goTo!("all-candidates")} buttonContent={<div className="flex gap-1 items-center">
                                         <Users size={18}
@@ -170,7 +171,7 @@ const DashboardSidebar: FC<SidebarProps> = ({isSidebarOpen }) => {
 
                                     </div>} />
                             </div>
-                            <div>
+                            <div className="px-5">
                                 <Button className={`${isSidebarOpen && currentPath == "awaitFeed" ? "text-sky-600 bg-white p-1 rounded" : "p-1 text-white text-center"
                                     }`} onClick={() => goTo!("awaitFeed")} buttonContent={<div className="flex gap-1 items-center">
                                         <Clock10 size={18}
@@ -179,7 +180,7 @@ const DashboardSidebar: FC<SidebarProps> = ({isSidebarOpen }) => {
 
                                     </div>} />
                             </div>
-                            <div>
+                            <div className="px-5">
                                 <Button className={`${isSidebarOpen && currentPath == "shortListed" ? "text-sky-600 bg-white p-1 rounded" : "p-1 text-white text-center"
                                     }`} onClick={() => goTo!("shortListed")} buttonContent={<div className="flex gap-1 items-center">
                                         <ListCheck size={18}
@@ -188,7 +189,7 @@ const DashboardSidebar: FC<SidebarProps> = ({isSidebarOpen }) => {
 
                                     </div>} />
                             </div>
-                            <div>
+                            <div className="px-5">
                                 <Button className={`${isSidebarOpen && currentPath == "offered" ? "text-sky-600 bg-white p-1 rounded" : "p-1 text-white text-center"
                                     }`} onClick={() => goTo!("offered")} buttonContent={<div className="flex gap-1 items-center">
                                         <Mails size={18}
@@ -197,7 +198,7 @@ const DashboardSidebar: FC<SidebarProps> = ({isSidebarOpen }) => {
 
                                     </div>} />
                             </div>
-                            <div>
+                            <div className="px-5">
                                 <Button className={`${isSidebarOpen && currentPath == "filled" ? "text-sky-600 bg-white p-1 rounded" : "p-1 text-white text-center"
                                     }`} onClick={() => goTo!("filled")} buttonContent={<div className="flex gap-1 items-center">
                                         <BatteryFull size={18}
@@ -206,7 +207,7 @@ const DashboardSidebar: FC<SidebarProps> = ({isSidebarOpen }) => {
 
                                     </div>} />
                             </div>
-                            <div>
+                            <div className="px-5">
                                 <Button className={`${isSidebarOpen && currentPath == "rejected" ? "text-sky-600 bg-white p-1 rounded" : "p-1 text-white text-center"
                                     }`} onClick={() => goTo!("rejected")} buttonContent={<div className="flex gap-1 items-center">
                                         <CircleX size={18}
@@ -219,6 +220,8 @@ const DashboardSidebar: FC<SidebarProps> = ({isSidebarOpen }) => {
 
                         </div>
                     )}
+
+
 
                     {/* Customers */}
                     <div
@@ -259,6 +262,51 @@ const DashboardSidebar: FC<SidebarProps> = ({isSidebarOpen }) => {
                             <div className="absolute right-0 top-0 bottom-0 w-1 bg-sky-600 rounded-l-md"></div>
                         ) : null}
                     </div>
+                          <div
+                        title={t("Courses")}
+                        onClick={() => { setIsOpenCourses(!isOpenCourses) }}
+                        className={`flex items-center gap-3 ${isSidebarOpen ? `${lang === "en" ? "pl-5" : "pr-5"}` : "justify-center"
+                            } py-2.5 mx-2 rounded-md cursor-pointer ${isOpenCourses ? "text-sky-500 bg-white font-bold" : "text-white"
+                            } relative transition-colors duration-200`}
+                    >
+                        <ChevronRight
+                            size={20}
+                            className={`transition-transform duration-300 ${isOpenCourses ? "rotate-90 text-sky-600 bg-white" : "text-white"
+                                }`}
+                        />
+                        {isSidebarOpen && <span className="text-sm">{t("courses")}</span>}
+                        {isSidebarOpen && isOpenCourses && (
+                            <div className="absolute right-0 top-0 bottom-0 w-1 bg-sky-600 rounded-l-md"></div>
+                        )}
+                    </div>
+                    {isOpenCourses && 
+                    (
+                    <div className={`${isSidebarOpen ? "pl-10" : "pl-4 flex flex-col"} py-2 space-y-2 text-white text-sm gap-2 `}>
+                        <div className="px-5">
+                                <Button className={`${isSidebarOpen && currentPath == "add-course" ? "text-sky-600 bg-white p-1 rounded" : "p-1 text-white text-center"
+                                    }`} onClick={() => goTo!("add-course")} buttonContent={<div className="flex gap-1 items-center">
+                                        <PlusSquare size={18}
+
+                                        />
+                                        {isSidebarOpen && <p>{t("Add new course")}</p>}
+                                    </div>} />
+                            </div>
+                        <div  className="px-5">
+                                <Button className={`${isSidebarOpen && currentPath == "add-course-category" ? "text-sky-600 bg-white p-1 rounded" : "p-1 text-white text-center"
+                                    }`} onClick={() => goTo!("add-course-category")} buttonContent={<div className="flex gap-1 items-center">
+                                        <PlusSquare size={18}
+
+                                        />
+                                        {isSidebarOpen && <p>{t("Add new category")}</p>}
+                                    </div>} />
+                            </div>
+
+                        </div>
+                    )
+                    
+                    
+                    
+                    }
                 </div>
             </div>
 

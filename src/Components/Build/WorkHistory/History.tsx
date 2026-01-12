@@ -4,11 +4,11 @@ import Input from "../../../Containers/Input"
 import Select from "../../../Containers/Select"
 import SideBar from "../../../Containers/SideBar"
 import CheckboxAdvanced from "../../../Containers/AnimateChekbox"
-import Templates, { sampleResume } from "../ChooseTemplate/Templates"
+import TemplatePreview, { sampleResume } from "../ChooseTemplate/TemplatePreview"
 import { useEffect, useState } from "react"
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Eye, LogOut, Pen, Trash2, X } from "lucide-react"
 import { toast } from "react-toastify"
-import { ICountry, ICVData, IDepartment, IExperience, IGovernment, IJobTiltes, IResume, IVillage } from "../../../Interfaces/interface"
+import { ICountry, ICVData, IExperience, IJobTiltes, IResume } from "../../../Interfaces/interface"
 import { axiosInst } from "../../../axios/axios"
 import { useDispatch, useSelector } from "react-redux"
 import { AppDispatch, RootState } from "../../../Redux/store"
@@ -18,6 +18,9 @@ import RadioButton from "../../../Containers/Radiobutton"
 import Volunteers from "../Volunteers/Volunteers"
 import { BounceLoader } from "react-spinners"
 import { removeCookie } from "../../../Utils/cookies"
+import MattlobSpinner from "../../../Containers/MattlobSpinners"
+import DeleteModal from "../../../Containers/DeleteModal"
+import PService from "../PublicService.tsx/PService"
 
 const History = () => {
   const navigate = useNavigate();
@@ -25,27 +28,27 @@ const History = () => {
   const [tempId, setTempId] = useState(0);
   const [showPreview, setShowPreview] = useState(false)
   const resumeColor = useSelector((state: RootState) => state.resumeColor.resumeColor)
-  const lang = useSelector((state: RootState) => state.lang.lang)
+  const lang = useSelector((state: RootState) => state.resumeLang.resumeLang)
   const [expId, setExpId] = useState(0);
-  const [villages, setVillages] = useState<IVillage[]>([])
+  const [villages, setVillages] = useState<ICountry[]>([])
   const [jobTitles, setJobTitles] = useState<IJobTiltes[]>([])
   const [showJobTitles, setShowJobTitles] = useState(false)
-
-  const [workPos, setWorkPos] = useState<ICountry>({
-    id: 0,
-    en_name: "",
-    ar_name: "",
-  }); const [workTo, setWorkTo] = useState("");
+  const [deleteModal, setDeleteModal] = useState(false);
+  const [workTo, setWorkTo] = useState("");
   const [selectedTab, setSelectedTab] = useState("exprience");
   const [countries, setCountries] = useState<ICountry[]>([])
-  const [governs, setGoverns] = useState<IGovernment[]>([])
-  const [provinces, setProvinces] = useState<IDepartment[]>([])
+  const [governs, setGoverns] = useState<ICountry[]>([])
+  const [provinces, setProvinces] = useState<ICountry[]>([])
   const [loadingJobTitle, setLoadingJobTitle] = useState(false)
   const workMonth = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
   const workYears = Array.from({ length: 2025 - 1990 + 1 }, (_, i) => 1990 + i);
   const [errors, setErrors] = useState<Partial<Record<keyof IExperience, string>>>({});
   const dispatch: AppDispatch = useDispatch()
   const isDark = useSelector((state: RootState) => state.isDark.isDark)
+  const [loading, setLoading] = useState(false);
+  const getName = (obj: any, lang: string) => {
+    return obj?.[`${lang}_name`] || obj?.en_name || obj?.ar_name || '';
+  };
 
   const [expr, setExpr] = useState<IExperience>(() => ({
     role: {},
@@ -56,10 +59,10 @@ const History = () => {
     to_month: '',
     address_info: '',
     remote: false,
-    employmentType: true,
+    employmentType: "full_time",
     present: false,
     details: '',
-    country: workPos,
+    country: {},
     city: {},
     province: {},
     village: {},
@@ -67,6 +70,16 @@ const History = () => {
   const [resumeData, setResumeData] = useState<IResume>(() => ({
     work_History: []
   }));
+  const employmentOptions = [
+    { value: "Full-time", label: "Full-time" },
+    { value: "Part-time", label: "Part-time" },
+    { value: "Contract / Temporary", label: "Contract / Temporary" },
+    { value: "Freelance / Self-Employed", label: "Freelance / Self-Employed" },
+    { value: "Remote / Work from Home", label: "Remote / Work from Home" },
+    { value: "Traineeship", label: "Traineeship" },
+    { value: "Flexible / Flextime", label: "Flexible / Flextime" },
+  ];
+
   const handleExprChange = (field: keyof IExperience, value: any) => {
     setExpr((prev) => ({
       ...prev,
@@ -79,85 +92,59 @@ const History = () => {
       ...prev,
       [name]: checked,
       ...(name === "remote" && {
-        country: { id: -1, en_name: "Remotely", ar_name: "Remotely" }, // dummy ICountry
-        city: { id: -1, en_name: "", ar_name: "" }, // dummy IGovernment
+        country: {}, // مسح الدولة
+        govern: {},  // مسح المحافظة
+        city: {},    // مسح المدينة
+        village: {}, // مسح القرية
+        address: "",   // مسح أي عنوان
+        remote: checked ? true : false, // label جديد يظهر "عن بعد"
       }),
       ...(name === "present" && {
-        to_year: checked ? "Present" : "",
-        to_month: checked ? "Present" : "",
+        to_year: checked ? t("Present") : "",
+        to_month: checked ? t("Present") : "",
       }),
     }));
 
-    if (name === "remote") setWorkPos({ id: -1, en_name: "Remotely", ar_name: "Remotely" });
-    if (name === "present") setWorkTo(checked ? "Present" : "");
+    if (name === "present") setWorkTo(checked ? t("Present") : "");
   };
 
-const handleChangeCity = async (field: keyof IExperience, value: number) => {
-  const findCity = governs.find((city) => city.id === value);
+  const toArabicNumbers = (input: string | number) => {
+    const enToArMap: Record<string, string> = {
+      "0": "٠",
+      "1": "١",
+      "2": "٢",
+      "3": "٣",
+      "4": "٤",
+      "5": "٥",
+      "6": "٦",
+      "7": "٧",
+      "8": "٨",
+      "9": "٩"
+    };
 
-  await getProvinces(value);
-
-  const updatedExpr = {
-    ...expr,
-    [field]: findCity,
+    return input
+      .toString()
+      .replace(/[0-9]/g, (d) => enToArMap[d]);
   };
 
-  setExpr(updatedExpr);
-
-  const updatedResume = {
-    ...resumeData,
-    work_History: resumeData.work_History?.map(exp =>
-      exp.id === expId ? updatedExpr : exp
-    ),
+  const handleChangeCity = async (field: keyof IExperience, value: number) => {
+    const findCity = governs.find((city) => city.id === value);
+    await getProvinces(value);
+    setExpr(prev => {
+      const updatedExpr = { ...prev, [field]: findCity };
+      setResumeData((prevResume) => {
+        const updatedResume = {
+          ...prevResume,
+          work_History: prevResume.work_History?.map(exp =>
+            exp.id == expId ? updatedExpr : exp
+          ),
+        };
+        localStorage.setItem("resumeData", JSON.stringify(updatedResume));
+        return updatedResume;
+      });
+      return updatedExpr;
+    });
   };
-
-  setResumeData(updatedResume);
-  localStorage.setItem("resumeData", JSON.stringify(updatedResume));
-};
-const handleChangeProvince = async (field: keyof IExperience, value: number) => {
-  const findProv = provinces.find((prov) => prov.id === value);
-
-  await getVillages(findProv?.id!);
-
-  const updatedExpr = {
-    ...expr,
-    [field]: findProv,
-  };
-
-  setExpr(updatedExpr);
-
-  const updatedResume = {
-    ...resumeData,
-    work_History: resumeData.work_History?.map(exp =>
-      exp.id === expId ? updatedExpr : exp
-    ),
-  };
-
-  setResumeData(updatedResume);
-  localStorage.setItem("resumeData", JSON.stringify(updatedResume));
-};
-
-const handleChangeVillage = (field: keyof IExperience, value: number) => {
-  const findVillage = villages.find((vil) => vil.id === value);
-
-  const updatedExpr = {
-    ...expr,
-    [field]: findVillage,
-  };
-
-  setExpr(updatedExpr);
-
-  const updatedResume = {
-    ...resumeData,
-    work_History: resumeData.work_History?.map(exp =>
-      exp.id === expId ? updatedExpr : exp
-    ),
-  };
-
-  setResumeData(updatedResume);
-  localStorage.setItem("resumeData", JSON.stringify(updatedResume));
-};
-
   useEffect(() => {
     getCountries();
   }, []);
@@ -177,6 +164,8 @@ const handleChangeVillage = (field: keyof IExperience, value: number) => {
         name: `${resumeData.full_name || ''}`.trim()
       }),
       work_History: JSON.stringify(resumeData.work_History || []),
+      volunteers: JSON.stringify(resumeData.volunteers || []),
+      public_service: JSON.stringify(resumeData.public_service || []),
       courses: JSON.stringify(resumeData.courses || []),
       education: JSON.stringify(resumeData.education || []),
       languages: JSON.stringify(resumeData.languages || []),
@@ -184,8 +173,10 @@ const handleChangeVillage = (field: keyof IExperience, value: number) => {
     };
   };
   const handleNext = async () => {
+    setLoading(true)
     if (resumeData.work_History?.length === 0) {
-      toast.warn("Please add at least one experience!")
+      toast.warn(t("Please add at least one experience"))
+      setLoading(false)
     } else {
       const res = await axiosInst.post('api/CV_Users/AddUserDateToTemplate', mapResumeToICVData(), {
         headers: {
@@ -194,107 +185,227 @@ const handleChangeVillage = (field: keyof IExperience, value: number) => {
         }
       })
       if (res.status === 200) {
-        navigate('/build-resume/add-educ')
+        navigate('/build-resume/add-skills')
       }
     }
   };
+  const handleChangeProvince = async (field: keyof IExperience, value: number) => {
+    const findProv = provinces.find((prov) => prov.id === value);
+    await getVillages(findProv?.id!);
+    setExpr(prev => {
+      const updatedExpr = { ...prev, [field]: findProv };
+      setResumeData((prevResume) => {
+        const updatedResume = {
+          ...prevResume,
+          work_History: prevResume.work_History?.map(exp =>
+            exp.id == expId ? updatedExpr : exp
+          ),
+        };
+        localStorage.setItem("resumeData", JSON.stringify(updatedResume));
+        return updatedResume;
+      });
+      return updatedExpr;
+    });
+  };
 
+  const handleChangeVillage = (field: keyof IExperience, value: number) => {
+    const findVillage = villages.find((vil) => vil.id === value);
+    setExpr(prev => {
+      const updatedExpr = { ...prev, [field]: findVillage };
+      setResumeData((prevResume) => {
+        const updatedResume = {
+          ...prevResume,
+          work_History: prevResume.work_History?.map(exp =>
+            exp.id == expId ? updatedExpr : exp
+          ),
+        };
+        localStorage.setItem("resumeData", JSON.stringify(updatedResume));
+        return updatedResume;
+      });
+      return updatedExpr;
+    });
+  };
+
+
+  useEffect(() => {
+    const expErrors: Partial<Record<keyof IExperience, string>> = {};
+
+    const requiredFields: (keyof IExperience)[] =
+      ["role", "company", "address_info", "city", "country",
+        "province", "village", "from_month", "to_month", "from_year", "to_year"]
+
+    requiredFields.forEach((key) => {
+      const value = expr[key];
+      let isEmpty = false;
+
+      if (
+        value === null ||
+        value === undefined ||
+        (typeof value === "string" && value.trim() === "") ||
+        (typeof value === "object" && value !== null && Object.keys(value).length === 0)
+      ) {
+        isEmpty = true;
+      }
+      const skipValidation =
+        (key === "city" || key === "country" || key === "province" || key === "village" || key === "address_info") && expr.remote;
+
+      if (isEmpty && !skipValidation) {
+        expErrors[key] = t("Required");
+      }
+    });
+
+    if (expr.from_year && expr.to_year && Number(expr.from_year) > Number(expr.to_year)) {
+      expErrors.from_year = t("Start date cannot be after end date");
+    }
+
+    setErrors(expErrors);
+  }, [expr, t]);
   const addExperience = () => {
     try {
-      const newErrors: Partial<Record<keyof IExperience, string>> = {};
+      const newErrors = validateExperience(expr);
+      setErrors(newErrors);
+
+      if (Object.keys(newErrors).length > 0) return;
 
       const currentExp = resumeData.work_History || [];
-      const isDefaultOnly = currentExp.length === 2 &&
+
+      const isDefaultOnly =
+        currentExp.length === 2 &&
         currentExp.every((exp) =>
-          sampleResume.resume?.work_History?.some((sample) =>
-            JSON.stringify({ ...sample, id: undefined }) ===
-            JSON.stringify({ ...exp, id: undefined })
+          sampleResume.resume?.work_History?.some(
+            (sample) =>
+              JSON.stringify({ ...sample, id: undefined }) ===
+              JSON.stringify({ ...exp, id: undefined })
           )
         );
 
-      let cleanedExperience = isDefaultOnly ? [] : currentExp;
+      const cleanedExperience = isDefaultOnly ? [] : currentExp;
 
       let updatedExperience;
 
       if (expId > 0) {
-        updatedExperience = cleanedExperience.map((exp) =>
-          exp.id === expId ? { ...expr, id: expId } : exp
+        updatedExperience = cleanedExperience.map((item) =>
+          item.id == expId ? { ...expr, id: expId, to_year: expr.present ? t("Present") : expr.to_year } : item
+        );
+      } else {
+        const maxId = cleanedExperience.reduce(
+          (max, exp) => (exp.id && exp.id > max ? exp.id : max),
+          0
         );
 
-      } else {
-        const maxId = cleanedExperience.reduce((max, exp) => {
-          return exp.id && exp.id > max ? exp.id : max;
-        }, 0);
-        const newExp = { ...expr, id: maxId + 1, workTo: workTo };
-        updatedExperience = [...cleanedExperience, newExp];
+        updatedExperience = [
+          ...cleanedExperience,
+          { ...expr, id: maxId + 1, to_year: expr.present ? t("Present") : expr.to_year },
+        ];
       }
-      (Object.keys(expr!) as (keyof IExperience)[]).forEach((key) => {
-        const value = expr![key]
-        const isEmpty = value === null || value === undefined || String(value).trim() === "";
-        const skipValidation =
-          (key === "city" || key === "country" || key === "address_info") && expr.remote;
-        if (isEmpty && !skipValidation) {
-          newErrors[key] = t(`Required`);
-        }
-      });
-      if (
-        expr.from_year &&
-        expr.to_year &&
-        Number(expr.from_year) > Number(expr.to_year)
-      ) {
-        newErrors.from_year = "Start date cannot be after end date";
-      }
-      if (expr.from_year === expr.to_year) {
-        if (
-          expr.from_month &&
-          expr.to_month &&
-          Number(expr.from_month) > Number(expr.to_month)
-        ) {
-          newErrors.from_year = "Start month cannot be after end month";
-        }
-      }
-      if (expr.from_year === expr.to_year && expr.from_month === expr.to_month) {
-        newErrors.from_year = t("Start month cannot equals end month");
 
-      }
-      setErrors(newErrors);
-      if (Object.keys(newErrors).length === 0) {
-        const updatedResume: IResume = {
-          ...resumeData,
-          work_History: updatedExperience,
-        };
-        setResumeData(updatedResume);
-        localStorage.setItem("resumeData", JSON.stringify(updatedResume));
-        setExpr({
-          role: {},
-          company: '',
-          from_year: '',
-          to_year: '',
-          from_month: '',
-          to_month: '',
-          address_info: '',
-          remote: false,
-          employmentType: true,
-          present: false,
-          details: '',
-          country: {},
-          city: {},
-          province: {},
-          village: {},
-        });
-        setCountries([])
-        setProvinces([])
-        setGoverns([])
-        setVillages([])
-        setExpId(0); // Reset editing mode
-        getCountries()
-      }
+      setResumeData((prev) => {
+        const updated = { ...prev, work_History: updatedExperience };
+        localStorage.setItem("resumeData", JSON.stringify(updated));
+        return updated;
+      });
+
+      // 🔄 reset
+      setExpr({
+        role: {},
+        company: "",
+        from_year: "",
+        to_year: "",
+        from_month: "",
+        to_month: "",
+        address_info: "",
+        remote: false,
+        employmentType: "Full-time",
+        present: false,
+        details: "",
+        country: {},
+        city: {},
+        province: {},
+        village: {},
+      });
+      expId > 0 ? toast.success(t("Experience updated successfully")) : toast.success(t("Experience added successfully"));
+      setCountries([]);
+      setProvinces([]);
+      setGoverns([]);
+      setVillages([]);
+      setExpId(0);
+      getCountries();
     } catch (error) {
       console.error("Error in addExperience:", error);
+    } finally {
+      setLoading(false);
     }
   };
+  const validateExperience = (expr: IExperience) => {
+    const errors: Partial<Record<keyof IExperience, string>> = {};
+
+    const requiredFields: (keyof IExperience)[] = [
+      "role",
+      "company",
+      "from_month",
+      "to_month",
+      "from_year",
+      "to_year",
+      "address_info",
+      "city",
+      "country",
+      "province",
+      "village",
+    ];
+
+    requiredFields.forEach((key) => {
+      const value = expr[key];
+
+      const isEmpty =
+        value === null ||
+        value === undefined ||
+        (typeof value === "string" && value.trim() === "") ||
+        (typeof value === "object" &&
+          value !== null &&
+          Object.keys(value).length === 0);
+
+      const skipValidation =
+        expr.remote &&
+        ["city", "country", "province", "village", "address_info"].includes(
+          key as string
+        );
+
+      if (isEmpty && !skipValidation) {
+        errors[key] = t("Required");
+      }
+    });
+
+    // ⏱ Date validation
+    if (
+      expr.from_year &&
+      expr.to_year &&
+      Number(expr.from_year) > Number(expr.to_year)
+    ) {
+      errors.from_year = t("Start date cannot be after end date");
+    }
+
+    if (
+      expr.from_year === expr.to_year &&
+      expr.from_month &&
+      expr.to_month &&
+      Number(expr.from_month) > Number(expr.to_month)
+    ) {
+      errors.from_month = t("Start month cannot be after end month");
+    }
+
+    if (
+      expr.from_year === expr.to_year &&
+      expr.from_month === expr.to_month
+    ) {
+      errors.from_month = t("Start month cannot equal end month");
+    }
+
+    return errors;
+  };
+
 
   const getExpById = async (expId: number) => {
+    setLoading(true)
     setExpId(expId)
     getCountries()
     const findExp: IExperience = resumeData.work_History?.find((exp: IExperience) => exp.id == expId)!
@@ -319,20 +430,21 @@ const handleChangeVillage = (field: keyof IExperience, value: number) => {
         province: findExp.province,
         village: findExp.village,
       })
+      setLoading(false)
     }
   }
   const deleteExp = (expId: number) => {
-    const updatedExperience = resumeData.work_History?.filter(
-      (exp) => exp.id !== expId
-    );
-
-    const updatedResume: IResume = {
-      ...resumeData,
-      work_History: updatedExperience,
-    };
+    setResumeData((prev) => {
+      const updated = {
+        ...prev,
+        work_History: prev.work_History?.filter((exp) => exp.id != expId),
+      };
+      localStorage.setItem("resumeData", JSON.stringify(updated));
+      return updated;
+    });
     setExpId(0)
-    setResumeData(updatedResume);
-    localStorage.setItem("resumeData", JSON.stringify(updatedResume));
+    toast.success(t("Experience deleted successfully"));
+    setDeleteModal(false);
   };
 
 
@@ -415,11 +527,12 @@ const handleChangeVillage = (field: keyof IExperience, value: number) => {
     setLoadingJobTitle(true)
     try {
       const res = await axiosInst.get(`/api/Common/GetDescriptionByJobTitleId?id=${value.id}`);
-      const details = res.status === 200 ? res.data.data?.en_name || "" : "";
+      const details = res.status === 200 ? getName(res.data.data, lang!) || "" : "";
+      console.log(details);
 
       const updatedResume: IExperience = {
         ...expr,
-          role: value,
+        role: value,
         details,   // حدث details و role مرة واحدة
       };
 
@@ -450,36 +563,46 @@ const handleChangeVillage = (field: keyof IExperience, value: number) => {
     }
 
   }
-const handleTitleChange = (field: keyof IExperience, value: any) => {
-  if (field === "role") {
-    getJobTitles(value);
-    setShowJobTitles(true);
+  const handleTitleChange = (field: keyof IExperience, value: any) => {
+    if (field === "role") {
+      getJobTitles(value);
+      setShowJobTitles(true);
+
+      const updatedResume = {
+        ...expr,
+        role: {
+          ...expr.role,
+          en_name: value,
+          ar_name: value,
+        }
+      };
+
+      setExpr(updatedResume);
+      return;
+    }
 
     const updatedResume = {
       ...expr,
-      role: {
-        ...expr.role,
-        en_name: value   // ← ضيف القيمة جوه الأوبجكت بدل ما تستبدله
-      }
+      [field]: value,
     };
 
     setExpr(updatedResume);
-    return;
-  }
-
-  const updatedResume = {
-    ...expr,
-    [field]: value,
   };
-
-  setExpr(updatedResume);
-};
 
 
 
 
   return (
     <div className={`min-h-screen relative w-full transition-colors duration-300 ${isDark ? "bg-gray-900 text-white" : "bg-gray-50 text-black"}`}>
+      {deleteModal && (
+        <DeleteModal
+          onConfirm={() => deleteExp(expId)}
+          onCancel={() => setDeleteModal(false)} isOpen={true} />
+      )}
+      {loading &&
+        <div className='min-h-screen items-center flex justify-center bg-gray-900/90 fixed inset-0 z-100'>
+          <MattlobSpinner variant="orbit" size="md" color="white" />
+        </div>}
       <div className="grid grid-cols-12 h-full">
         <div className="col-span-2">
           <SideBar />
@@ -499,10 +622,10 @@ const handleTitleChange = (field: keyof IExperience, value: any) => {
                   className={`inline-block cursor-pointer lg:px-10 px-5 py-2 rounded-md ${selectedTab == "exprience"
                     ? isDark
                       ? "bg-gray-700 text-white shadow-md"
-                      : "bg-white shadow-md text-sky-700"
+                      : "bg-sky-700 shadow-md text-white"
                     : isDark
                       ? "text-gray-300 hover:text-white hover:bg-gray-800"
-                      : "text-black hover:text-sky-700 hover:shadow-lg"
+                      : "text-sky-700  bg-sky-200 hover:shadow-lg"
                     } transition-all duration-500`}
                 >
                   {t("Experience")}
@@ -515,15 +638,30 @@ const handleTitleChange = (field: keyof IExperience, value: any) => {
                   className={`inline-block cursor-pointer lg:px-10 px-5 py-2 rounded-md ${selectedTab == "volunteers"
                     ? isDark
                       ? "bg-gray-700 text-white shadow-md"
-                      : "bg-white shadow-md text-sky-700"
+                      : "bg-sky-700 shadow-md text-white"
                     : isDark
                       ? "text-gray-300 hover:text-white hover:bg-gray-800"
-                      : "text-black hover:text-sky-700 hover:shadow-lg"
+                      : "text-sky-700  bg-sky-200 hover:shadow-lg"
                     } transition-all duration-500`}
                 >
                   {t("volunteers")}
                 </a>
               </div>
+              {resumeData.gender == t('Female') && <div>
+                <a
+                  onClick={() => setSelectedTab("public")}
+                  className={`inline-block cursor-pointer lg:px-10 px-5 py-2 rounded-md ${selectedTab == "public"
+                    ? isDark
+                      ? "bg-gray-700 text-white shadow-md"
+                      : "bg-sky-700 shadow-md text-white"
+                    : isDark
+                      ? "text-gray-300 hover:text-white hover:bg-gray-800"
+                      : "text-sky-700  bg-sky-200 hover:shadow-lg"
+                    } transition-all duration-500`}
+                >
+                  {t("Public Service")}
+                </a>
+              </div>}
             </div>
 
             {/* Logout Button */}
@@ -562,7 +700,7 @@ const handleTitleChange = (field: keyof IExperience, value: any) => {
                     }`}
                   onChange={(e) => handleTitleChange("role", e.target.value)}
                   errorMessage={errors.role}
-                  value={expr.role.en_name}
+                  value={getName(expr.role, lang!)}
                   label={t("Job title")}
                   name="role"
                 />
@@ -580,8 +718,7 @@ const handleTitleChange = (field: keyof IExperience, value: any) => {
                             onClick={() => handleJobTitle(job!)}
                           >
 
-                            {lang === "en" ? job?.en_name?.charAt(0).toUpperCase() +
-                              job.en_name?.slice(1)! : job.ar_name}
+                            {getName(job, lang!)}
                           </p>
                         </div>
                       );
@@ -603,11 +740,11 @@ const handleTitleChange = (field: keyof IExperience, value: any) => {
                 <Select
                   className={`w-full border rounded px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-sky-500 transition ${isDark ? "border-gray-700 bg-gray-800 text-white" : "border-gray-300 bg-white text-black"}`}
                   forSelect={t("Month")}
-                  label={t("Start Date")}
+                  label={t("Start Work Date")}
                   oneValue={<>
                     {workMonth.map((month, index) => (
                       <option key={index} value={month}>
-                        {month}
+                        {lang === 'ar' ? toArabicNumbers(month) : month}
                       </option>
                     ))}
                   </>}
@@ -623,7 +760,7 @@ const handleTitleChange = (field: keyof IExperience, value: any) => {
                   oneValue={<>
                     {workYears.map((year, index) => (
                       <option key={index} value={year}>
-                        {year}
+                        {lang === 'ar' ? toArabicNumbers(year) : year}
                       </option>
                     ))}
                   </>}
@@ -648,13 +785,13 @@ const handleTitleChange = (field: keyof IExperience, value: any) => {
                   oneValue={<>
                     {workMonth.map((month, index) => (
                       <option key={index} value={month}>
-                        {month}
+                        {lang === 'ar' ? toArabicNumbers(month) : month}
                       </option>
                     ))}
                   </>}
                   value={expr.to_month}
                   onChange={(e) => handleExprChange('to_month', e.target.value)}
-                  label={t("End Date")} />
+                  label={t("End Work Date")} />
                 <div><p className="text-sm text-red-500">{errors.to_year}</p></div>
               </div>
 
@@ -674,7 +811,7 @@ const handleTitleChange = (field: keyof IExperience, value: any) => {
                   oneValue={<>
                     {workYears.map((year, index) => (
                       <option key={index} value={year}>
-                        {year}
+                        {lang === 'ar' ? toArabicNumbers(year) : year}
                       </option>
                     ))}
                   </>}
@@ -699,7 +836,7 @@ const handleTitleChange = (field: keyof IExperience, value: any) => {
                   disabled={expr.remote}
                   onChange={(e) => handleChangeCountry("country", Number(e.target.value))}
                   errorMessage={errors.country}
-                  value={expr.country?.id}
+                  value={expr.country?.id || 0}
                   className={`
                   w-full border rounded px-3 py-2.5 
                   focus:outline-none focus:ring-2 focus:ring-sky-500 transition
@@ -709,10 +846,17 @@ const handleTitleChange = (field: keyof IExperience, value: any) => {
                       : (isDark ? "bg-gray-800 text-white" : "bg-white text-black")
                     }
                   `} oneValue={<>
-                    {countries?.map((country: ICountry, index: number) => {
-                      return <option key={index} value={country.id}>
-                        {lang === "en" ? country?.en_name?.charAt(0).toUpperCase() + country.en_name?.slice(1)! : country.ar_name}
-                      </option>
+                    {countries?.map((country: ICountry) => {
+                      const key = `${lang}_name` as keyof ICountry;
+                      const name = country[key]?.toString();
+
+                      return (
+                        <option key={country.id} value={country.id}>
+                          {name
+                            ? name.charAt(0).toUpperCase() + name?.slice(1)
+                            : t("Choose")}
+                        </option>
+                      );
                     })}
                   </>} />
               </div>
@@ -723,8 +867,7 @@ const handleTitleChange = (field: keyof IExperience, value: any) => {
                   label={t("City")}
                   onChange={(e) => handleChangeCity("city", Number(e.target.value))}
                   errorMessage={errors.city}
-                  value={expr.city?.id}
-
+                  value={expr.city?.id || 0}
                   className={`
                   w-full border rounded px-3 py-2.5 
                   focus:outline-none focus:ring-2 focus:ring-sky-500 transition
@@ -734,27 +877,37 @@ const handleTitleChange = (field: keyof IExperience, value: any) => {
                       : (isDark ? "bg-gray-800 text-white" : "bg-white text-black")
                     }
                   `} oneValue={<>
-                    {governs?.map((city: IGovernment, index: number) => {
-                      return <option key={index} value={city.id}>
-                        {lang === "en" ? city?.en_name?.charAt(0).toUpperCase() + city.en_name?.slice(1)! : city.ar_name}
-                      </option>
+                    {governs?.map((gov: ICountry) => {
+                      const key = `${lang}_name` as keyof ICountry;
+                      const name = gov[key]?.toString();
+
+                      return (
+                        <option key={gov.id} value={gov.id}>
+                          {name
+                            ? name.charAt(0).toUpperCase() + name?.slice(1)
+                            : t("Choose")}
+                        </option>
+                      );
                     })}
                   </>} />
               </div>
               <div className="lg:col-span-3 col-span-12">
                 <Select
                   disabled={expr.remote}
-
                   label={t("Province")}
                   onChange={(e) => handleChangeProvince("province", Number(e.target.value))}
                   errorMessage={errors.province}
                   oneValue={
                     <>
-                      {provinces?.map((prov: IDepartment, index: number) => {
+                      {provinces?.map((prov: ICountry) => {
+                        const key = `${lang}_name` as keyof ICountry;
+                        const name = prov[key]?.toString();
+
                         return (
-                          <option key={index} value={prov.id}>
-                            {lang === "en" ? prov?.en_name?.charAt(0).toUpperCase() +
-                              prov.en_name?.slice(1)! : prov.ar_name}
+                          <option key={prov.id} value={prov.id}>
+                            {name
+                              ? name.charAt(0).toUpperCase() + name?.slice(1)
+                              : ""}
                           </option>
                         );
                       })}
@@ -781,11 +934,15 @@ const handleTitleChange = (field: keyof IExperience, value: any) => {
                   errorMessage={errors.village}
                   oneValue={
                     <>
-                      {villages?.map((village: IVillage, index: number) => {
+                      {villages?.map((vill: ICountry) => {
+                        const key = `${lang}_name` as keyof ICountry;
+                        const name = vill[key]?.toString();
+
                         return (
-                          <option key={index} value={village.id}>
-                            {lang === "en" ? village?.en_name?.charAt(0).toUpperCase() +
-                              village.en_name?.slice(1)! : village.ar_name}
+                          <option key={vill.id} value={vill.id}>
+                            {name
+                              ? name.charAt(0).toUpperCase() + name?.slice(1)
+                              : ""}
                           </option>
                         );
                       })}
@@ -831,30 +988,39 @@ const handleTitleChange = (field: keyof IExperience, value: any) => {
                   onChange={(checked: boolean) => handleCheckRemote("remote", checked)} />
                 <p className={`${isDark ? "text-gray-300" : "text-black"}`}>{errors.remote}</p>
               </div>
-              <div className="lg:col-span-5 grid grid-cols-3">
-                <div className="col-span-12 py-5">
-                  <h1>{t("Employment type")}</h1>
-                </div>
-                <RadioButton
-                  name="employmentType"
-                  value="true"
-                  label={t("Full time")}
-                  checked={expr.employmentType === true}
-                  onChange={(e) => setExpr((prev) => ({
-                    ...prev,
-                    employmentType: e.target.value === "true",
-                  }))} />
 
-                <RadioButton
-                  name="employmentType"
-                  value="false"
-                  label={t("Part time")}
-                  checked={expr.employmentType === false}
-                  onChange={(e) => setExpr((prev) => ({
-                    ...prev,
-                    employmentType: e.target.value === "true",
-                  }))} />
+              <div className="col-span-12">
+                <h1 className="text-lg font-semibold">
+                  {t("Employment type")}
+                </h1>
               </div>
+
+              <div className="col-span-12">
+                <div className="grid grid-cols-12 ">
+
+                  {employmentOptions.map((opt) => (
+                    <div
+                      key={opt.value}
+                      className="col-span-12 lg:col-span-3 mb-5 w-full"
+                    >
+                      <RadioButton
+                        name="employmentType"
+                        value={opt.label}
+                        label={t(opt.label)}
+                        checked={expr.employmentType === opt.label}
+                        onChange={(e) =>
+                          setExpr((prev) => ({
+                            ...prev,
+                            employmentType: e.target.value,
+                          }))
+                        }
+                      />
+                    </div>
+                  ))}
+
+                </div>
+              </div>
+
               <div className="col-span-12">
                 <label htmlFor="desc" className={`block text-sm font-medium mb-1 ${isDark ? "text-gray-300" : "text-gray-700"}`}>{t("Description")}</label>
                 <textarea
@@ -893,53 +1059,56 @@ const handleTitleChange = (field: keyof IExperience, value: any) => {
                         <div className="flex items-start sm:items-center gap-3 flex-wrap">
                           <div className="w-2 h-2 rounded-full mt-1 sm:mt-0" style={{ backgroundColor: isDark ? "#60a5fa" : "#3b82f6" }}></div>
                           <p className={`text-xl font-semibold group-hover:text-blue-600 transition-colors break-words ${isDark ? "text-gray-100" : "text-gray-900"}`}>
-                            <span className={`text-sm font-normal mr-2 ${isDark ? "text-gray-400" : "text-gray-500"}`}>{t("Role")}:</span>
-                            {lang === 'en' ? exp.role.en_name : exp.role.ar_name}
+                            <span className={`text-sm font-normal mx-2 ${isDark ? "text-gray-400" : "text-gray-500"}`}>{t("Role")}:</span>
+                            {getName(exp.role, lang!)}
                           </p>
                         </div>
 
                         <div className="flex items-start sm:items-center gap-3 mx-0 sm:ml-5 flex-wrap">
                           <div className="w-1.5 h-1.5 rounded-full mt-1 sm:mt-0" style={{ backgroundColor: isDark ? "#9ca3af" : "#9ca3af" }}></div>
                           <p className={`text-lg font-medium break-words ${isDark ? "text-gray-200" : "text-gray-700"}`}>
-                            <span className={`text-sm font-normal mr-2 ${isDark ? "text-gray-400" : "text-gray-500"}`}>{t("Company")}:</span>
+                            <span className={`text-sm font-normal mx-2 ${isDark ? "text-gray-400" : "text-gray-500"}`}>{t("Company")}:</span>
                             {exp.company}
                           </p>
                         </div>
 
                         <div className="flex items-start sm:items-center gap-3 ml-0 sm:ml-5 flex-wrap">
-                          <div className="w-1.5 h-1.5 rounded-full mt-1 sm:mt-0" 
-                          style={{ backgroundColor: isDark ? "#9ca3af" : "#9ca3af" }}></div>
+                          <div className="w-1.5 h-1.5 rounded-full mt-1 sm:mt-0"
+                            style={{ backgroundColor: isDark ? "#9ca3af" : "#9ca3af" }}></div>
                           <p className={`text-lg font-medium break-words ${isDark ? "text-gray-200" : "text-gray-700"}`}>
-                            <span className={`text-sm font-normal mr-2 ${isDark ? "text-gray-400" : "text-gray-500"}`}>{t("Location")}:</span>
-                            {exp.remote ? t("Remote") : `${lang === 'en' ? exp.country?.en_name : exp.country?.ar_name }, 
-                            ${lang === 'en' ? exp.city?.en_name : exp.city.ar_name}, 
-                            ${lang === 'en' ? exp.province?.en_name : exp.province.ar_name},
-                            ${exp.village && "," + lang === 'en' ?  exp.village?.en_name : exp.village?.ar_name} 
-                            ${exp.address_info && "," + exp.address_info}`}
+                            <span className={`text-sm font-normal mx-2 ${isDark ? "text-gray-400" : "text-gray-500"}`}>{t("Location")}:</span>
+                            {exp.remote
+                              ? t("Remote")
+                              : `${exp.address_info || ''},
+                              ${getName(exp.village, lang!)},
+                              ${getName(exp.province, lang!)},
+                              ${getName(exp.city, lang!)},
+                              ${getName(exp.country, lang!)}`
+                            }
                           </p>
                         </div>
                         <div className="flex items-start sm:items-center gap-3 mx-0 sm:ml-5 flex-wrap">
                           <div className="w-1.5 h-1.5 rounded-full mt-1 sm:mt-0" style={{ backgroundColor: isDark ? "#9ca3af" : "#9ca3af" }}></div>
                           <p className={`text-lg font-medium break-words ${isDark ? "text-gray-200" : "text-gray-700"}`}>
-                            <span className={`text-sm font-normal mr-2 ${isDark ? "text-gray-400" : "text-gray-500"}`}>{t("Employment type")}:</span>
-                            {exp.employmentType ? t("Full time") : t("Part time")}
+                            <span className={`text-sm font-normal mx-2 ${isDark ? "text-gray-400" : "text-gray-500"}`}>{t("Employment type")}:</span>
+                            {t(exp.employmentType)}
                           </p>
                         </div>
                         <div className="flex items-start sm:items-center gap-3 ml-0 sm:ml-5 flex-wrap">
                           <div className="w-1.5 h-1.5 rounded-full mt-1 sm:mt-0" style={{ backgroundColor: isDark ? "#9ca3af" : "#9ca3af" }}></div>
                           <div className="flex flex-wrap items-start sm:items-center gap-4">
                             <p className={`${isDark ? "text-gray-300" : "text-gray-600"}`}>
-                              <span className={`text-sm mr-2 ${isDark ? "text-gray-400" : "text-gray-500"}`}>{t("From")}:</span>
+                              <span className={`text-sm mx-2 ${isDark ? "text-gray-400" : "text-gray-500"}`}>{t("From")}:</span>
                               <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-50 text-green-700 border border-green-200">
-                                {exp.from_month}, {exp.from_year}
+                                {lang === 'ar' ? toArabicNumbers(exp.from_month) : exp.from_month}, {lang === 'ar' ? toArabicNumbers(exp.from_year) : exp.from_year}
                               </span>
                             </p>
-                            <span className="text-gray-400 hidden sm:inline">{lang === "en" ? <ArrowRight size={20} /> : <ArrowLeft size={20} />}</span>
+                            <span className="text-gray-400 hidden sm:inline">{lang === "ar" ? <ArrowLeft size={20} /> : <ArrowRight size={20} />}</span>
 
                             <p className={`${isDark ? "text-gray-300" : "text-gray-600"}`}>
-                              <span className={`text-sm mr-2 ${isDark ? "text-gray-400" : "text-gray-500"}`}>{t("To")}:</span>
+                              <span className={`text-sm mx-2 ${isDark ? "text-gray-400" : "text-gray-500"}`}>{t("To")}:</span>
                               <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
-                                {exp.to_year === "Present" || exp.to_month === "Present" ? t("present") : `${exp.to_month}, ${exp.to_year}`}
+                                {exp.to_year === "Present" || exp.to_month === "Present" ? t("present") : `${lang === 'ar' ? toArabicNumbers(exp.to_month) : exp.to_month}, ${lang === 'ar' ? toArabicNumbers(exp.to_year) : exp.to_year}`}
                               </span>
                             </p>
                           </div>
@@ -956,14 +1125,12 @@ const handleTitleChange = (field: keyof IExperience, value: any) => {
                       <span className="flex gap-3 self-end sm:self-start flex-shrink-0">
                         <Button
                           btnContentClassname="hover:bg-red-50 rounded-lg transition-all duration-200"
-                          onClick={() => deleteExp(exp.id!)}
+                          onClick={() => { setExpId(exp.id!); setDeleteModal(true); }}
                           buttonContent={
                             <div className={`text-center w-full items-center border p-3 group/btn rounded-md 
                           ${isDark ? "border-red-700 bg-red-700 text-white" : "border-red-200 text-red-500 hover:border-red-300 hover:bg-red-50"}`}>
                               <Trash2
-
                                 size={18}
-                                onClick={() => deleteExp(exp.id!)}
                                 className="group-hover/btn:scale-110 transition-transform text-center"
                               />
                             </div>
@@ -976,7 +1143,6 @@ const handleTitleChange = (field: keyof IExperience, value: any) => {
                             <div className={`items-center border p-3 group/btn rounded-md ${isDark ? "border-green-700 bg-green-700 text-white" :
                               "border-green-200 text-green-500 hover:border-green-300 hover:bg-green-50"}`}>
                               <Pen
-                                onClick={() => getExpById(exp.id!)}
                                 size={18}
                                 className="group-hover/btn:scale-110 transition-transform"
                               />
@@ -989,7 +1155,7 @@ const handleTitleChange = (field: keyof IExperience, value: any) => {
                 ))}
 
 
-          </> : <Volunteers />}
+          </> : selectedTab === "volunteers" ? <Volunteers resumeData={resumeData} setResumeData={setResumeData} /> : <PService resumeData={resumeData} setResumeData={setResumeData} />}
 
 
 
@@ -1005,41 +1171,56 @@ const handleTitleChange = (field: keyof IExperience, value: any) => {
               <div className="flex justify-end p-5">
                 <X className={`${isDark ? "text-sky-400" : "text-sky-700"} hover:text-red-500`} onClick={() => setShowPreview(!showPreview)} />
               </div>
-              <div className="py-5 max-h-150 overflow-y-auto hide-scrollbar rounded">
-                <Templates selectedTempId={tempId} resume={{ ...sampleResume, ...resumeData }} color={resumeColor} />
+              <div mirror-id="modal-preview-container" className="py-5 max-h-150 overflow-y-auto hide-scrollbar rounded flex justify-center">
+                <TemplatePreview selectedTempId={tempId} resume={{ ...sampleResume.resume, ...resumeData }} color={resumeColor} scale={0.7} />
               </div>
             </div>
           </div>
         ) : null}
 
-        <div className={`col-span-12 fixed bottom-0 right-0 p-2 w-full shadow-md transition-colors duration-300 ${isDark ? "bg-gray-800 border-t border-gray-700 text-white" : "bg-white border border-gray-200 text-black"}`}>
-          <div className="flex justify-center lg:justify-end">
-            <div className="flex lg:gap-5 gap-10 text-lg font-bold">
-              <Button
-                className={`rounded-md p-2 transition-all duration-300 border shadow-sm hover:shadow-md hover:bg-sky-100 ${isDark ? "text-white border-white shadow-white" : "border-sky-200 text-sky-600"}`}
-                onClick={() => navigate(-1)}
-                btnTitle="Go Previous"
-                buttonContent={<div className="text-sm flex items-center justify-center w-20">    
-                {lang === "en" ? <ChevronLeft size={17} /> : <ChevronRight size={17} />}
-                <p className="text-sm">{t("Previous")}</p>
-                </div>}
-              />
-              <Button
-                onClick={() => setShowPreview(true)}
-                btnTitle="Show Preview"
-                className={`rounded-md p-2 transition-all duration-300 border shadow-sm hover:shadow-md hover:bg-sky-100 ${isDark ? "text-white border-white shadow-white" : "border-sky-200 text-sky-600"}`}
-                buttonContent={<div className="flex items-center w-32 justify-center gap-1"><Eye /> <p className="text-sm">{t("Preview")}</p></div>}
-              />
-              <Button
-                onClick={handleNext}
-                btnTitle="Go Next"
-                buttonContent={<div className="text-sm flex items-center justify-center w-20">
-                <p className="text-sm">{t("Next")}</p>
-                {lang === "en" ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
-                </div>}
-                className={`rounded-md p-2 transition-all duration-300 border shadow-sm hover:shadow-md hover:bg-sky-100 ${isDark ? "text-white border-white shadow-white" : "border-sky-200 text-sky-600"}`}
-              />
-            </div>
+
+
+      </div>
+      <div
+        className={`fixed bottom-0 ${lang === 'ar' ? "left-0" : "right-0"} lg:w-[calc(100%-16.666%)] w-full p-2 shadow-md transition-colors duration-300 ${isDark ? "bg-gray-800 text-white" : "bg-white text-black"
+          }`}
+      >
+        <div className="lg:px-8">
+
+          <div className="flex justify-between  w-full">
+            <Button
+              className={`rounded-full p-4 bg-sky-500 text-white transition-all duration-300 border shadow-sm hover:shadow-md ${isDark ? "text-white border-white shadow-white" : "border-sky-200 text-sky-600"
+                }`}
+              onClick={() => navigate(-1)}
+              btnTitle="Go Previous"
+              buttonContent={
+                <div className={`text-sm flex items-center justify-center w-20`}>
+                  {lang === "ar" ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
+                  <p className="text-sm">{t("Previous")}</p>
+                </div>
+              }
+            />
+
+            <Button
+              onClick={() => setShowPreview(true)}
+              btnTitle="Show Preview"
+              className={`rounded-full p-2 bg-sky-500 text-white transition-all duration-300 border shadow-sm hover:shadow-md  ${isDark ? "text-white border-white shadow-white" : "border-sky-200 text-sky-600"
+                }`}
+              buttonContent={<div className="flex items-center w-32 justify-center gap-1"><Eye /> <p className="text-sm">{t("Preview")}</p></div>}
+            />
+            <Button
+              onClick={handleNext}
+              btnTitle="Go Next"
+              className={`rounded-full p-4 bg-sky-500 text-white transition-all duration-300 border shadow-sm hover:shadow-md ${isDark ? "text-white border-white shadow-white" : "border-sky-200 text-sky-600"
+                }`}
+              buttonContent={
+                <div className={`text-sm flex items-center justify-center w-20`}>
+                  <p className="text-sm">{t("Next")}</p>
+                  {lang === "ar" ? <ChevronLeft size={17} /> : <ChevronRight size={17} />}
+                </div>
+              }
+            />
+
           </div>
         </div>
 

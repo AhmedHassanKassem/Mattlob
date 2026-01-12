@@ -8,7 +8,7 @@ import { ICandidate, ICandidateJobs, IJobData } from '../../Interfaces/interface
 import { axiosInst } from '../../axios/axios';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
-import { HashLoader } from 'react-spinners';
+import { BounceLoader } from 'react-spinners';
 
 
 const EngagedRoles = () => {
@@ -85,9 +85,11 @@ const EngagedRoles = () => {
     let res;
     try {
       // اعمل الـ API call بتاعك هنا
-      res = await axiosInst.post(`/api/Job/Disengage?jobId=${id}`, {headers : {
-        Authentication : `Bearer ${token}`
-      }});
+      res = await axiosInst.post(`/api/Job/Disengage?jobId=${id}`, {
+        headers: {
+          Authentication: `Bearer ${token}`
+        }
+      });
       if (res?.status === 200) {
         toast.success("Job disengaged successfully")
         dispatch(getEngagedRoles(pageNum, pageSize))
@@ -124,7 +126,7 @@ const EngagedRoles = () => {
     })
     if (res.status === 200) {
       setSelectedCands(res.data.data)
-  
+
     }
   }
   const submitCandidate = async (canId?: number) => {
@@ -178,11 +180,11 @@ const EngagedRoles = () => {
                 </div>
                 <div>
                   <h1 className='font-bold text-xl text-gray-900'>{t("Choose Candidates")}</h1>
-                 {selectedCands.filter((c: ICandidate) => c.jobs?.some((j: ICandidateJobs) => j.job_id === jobId)).length > 0 &&
-                  <p className='text-sm text-gray-500 mt-0.5'>  
-                     { t("Selected candidates to this role") + "  : " + 
-                     selectedCands.filter((c: ICandidate) => c.jobs?.some((j: ICandidateJobs) => j.job_id === jobId)).length}
-                  </p>}
+                  {selectedCands.filter((c: ICandidate) => c.jobs?.some((j: ICandidateJobs) => j.job_id === jobId)).length > 0 &&
+                    <p className='text-sm text-gray-500 mt-0.5'>
+                      {t("Selected candidates to this role") + "  : " +
+                        selectedCands.filter((c: ICandidate) => c.jobs?.some((j: ICandidateJobs) => j.job_id === jobId)).length}
+                    </p>}
                 </div>
               </div>
 
@@ -227,7 +229,7 @@ const EngagedRoles = () => {
                           <p className={`font-semibold text-lg ${isAssigned ? 'text-green-900' : 'text-gray-900'}`}>
                             {lang === 'en' ? can.en_name : can.ar_name}
                           </p>
-                          
+
                         </div>
                       </div>
 
@@ -257,7 +259,7 @@ const EngagedRoles = () => {
               })}
             </div>
             {loadingSubmit ? <div className='fixed inset-0 z-50 items-center flex justify-center backdrop-blur-sm'>
-              <HashLoader size={30} color='#024a70'/>
+              <BounceLoader size={30} color='#024a70' />
             </div> : null}
 
           </div>
@@ -309,16 +311,16 @@ const EngagedRoles = () => {
           <div className="bg-white border border-gray-200 overflow-hidden overflow-x-auto rounded-lg shadow-sm">
             <table className="w-full text-left border-collapse text-sm min-w-[900px]">
               {/* Table Head */}
-              <thead className="bg-gray-50 border-b border-gray-200 text-gray-700 font-medium">
+              <thead className="bg-sky-900 border-b border-gray-200 text-white">
                 <tr>
-                  <th className="px-6 py-3 w-2/12">{t("Agency")}</th>
-                  <th className="px-6 py-3 w-2/12">{t("Job Title")}</th>
-                  <th className="px-6 py-3 w-1/12">{t("Actions")}</th>
-                  <th className="px-6 py-3 w-1/12">{t("Vacancies")}</th>
-                  <th className="px-6 py-3 w-1/12">{t("Placement Fee")}</th>
-                  <th className="px-6 py-3 w-2/12">{t("Location")}</th>
-                  <th className="px-6 py-3 w-2/12">{t("Salary Range")}</th>
-                  <th className="px-6 py-3 w-1/12">{t("Experience")}</th>
+                  <th className="px-6 py-3 text-center w-2/12">{t("Agency")}</th>
+                  <th className="px-6 py-3 text-center w-2/12">{t("Job Title")}</th>
+                  <th className="px-6 py-3 text-center w-1/12">{t("Actions")}</th>
+                  <th className="px-6 py-3 text-center w-1/12">{t("Vacancies")}</th>
+                  <th className="px-6 py-3 text-center w-1/12">{t("Placement Fee")}</th>
+                  <th className="px-6 py-3 text-center w-2/12">{t("Location")}</th>
+                  <th className="px-6 py-3 text-center w-2/12">{t("Salary Range")}</th>
+                  <th className="px-6 py-3 text-center w-1/12">{t("Experience")}</th>
                 </tr>
               </thead>
 
@@ -327,7 +329,7 @@ const EngagedRoles = () => {
                 {loading ? <tr>
                   <td colSpan={8}>
                     <div className='flex justify-center py-5'>
-                      <HashLoader size={30} color='#024a71' />
+                      <BounceLoader size={30} color='#024a71' />
                     </div>
                   </td>
                 </tr> : engagedRoles.length > 0 ? engagedRoles.map((job: IJobData) => (
@@ -397,8 +399,10 @@ const EngagedRoles = () => {
                     </td>
                   </tr>
                 )) : <tr>
-                  <td>
-                    <div>لا يوجد اي وظاثف مشغلة حاليا</div>
+                  <td colSpan={8}>
+                    <div className='text-center py-5 font-bold'>
+                      {t("There is no engaged jobs currently")}
+                    </div>
                   </td>
                 </tr>}
               </tbody>

@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { FileText, User, GraduationCap, Award, Settings, Check, Download } from 'lucide-react';
+import { FileText, User, GraduationCap, Award, Settings, Check } from 'lucide-react';
 import { RootState } from '../Redux/store';
 import { useSelector } from 'react-redux';
 import { t } from 'i18next';
+import { Link } from 'react-router-dom';
 
 interface Step {
   id: number;
@@ -23,28 +24,26 @@ const SideBar: React.FC<SidebarProps> = ({
   const [activeStep, setActiveStep] = useState(currentStep);
   const [percent, setPercent] = useState("20%");
   const isDark = useSelector((state: RootState) => state.isDark.isDark);
-  const lang = useSelector((state : RootState)=> state.lang.lang)
 
 useEffect(() => {
   const path = window.location.pathname;
 
   const stepMap: Record<string, number> = {
     '/build-resume/fill-data': 1,
-    '/build-resume/work-history': 2,
-    '/build-resume/add-educ': 3,
+     '/build-resume/add-educ': 2,
+    '/build-resume/work-history': 3,
     '/build-resume/add-skills': 4,
-    '/build-resume/add-links': 5,
-    '/build-resume/pdf-download': 6,
+    '/build-resume/pdf-download': 5,
   };
 
   const currentStep = stepMap[path] || 1;
   setActiveStep(currentStep)
   const percentage: Record<string, string> = {
     '/build-resume/fill-data': "20%",
-    '/build-resume/work-history': "45%",
-    '/build-resume/add-educ': "65%",
-    '/build-resume/add-skills': "80%",
-    '/build-resume/add-links': "95%",
+    '/build-resume/add-educ': "45%",
+    '/build-resume/work-history': "70%",
+    '/build-resume/add-skills': "85%",
+    '/build-resume/pdf-download': "100%",
 
   };
 
@@ -61,20 +60,21 @@ useEffect(() => {
       icon: <User size={16} />,
       completed: activeStep > 1
     },
-    {
+     {
       id: 2,
-      title: t('workHistory'),
-      link : '/build-resume/work-history',
-      icon: <FileText size={16} />,
+      title: t('education'),
+      link : '/build-resume/add-educ',
+      icon: <GraduationCap size={16} />,
       completed: activeStep > 2
     },
     {
       id: 3,
-      title: t('education'),
-      link : '/build-resume/add-educ',
-      icon: <GraduationCap size={16} />,
+      title: t('workHistory'),
+      link : '/build-resume/work-history',
+      icon: <FileText size={16} />,
       completed: activeStep > 3
     },
+   
     {
       id: 4,
       title: t('skills'),
@@ -82,19 +82,12 @@ useEffect(() => {
       icon: <Award size={16} />,
       completed: activeStep > 4
     },
-  {
-      id: 5,
-      title: t('links'),
-      link : '/build-resume/add-links',
-      icon: <Download size={16} />,
-      completed: activeStep > 6
-    },
     {
-      id: 6,
+      id: 5,
       title: t('finalize'),
       link : '/build-resume/pdf-download',
       icon: <Settings size={16} />,
-      completed: activeStep > 6
+      completed: activeStep > 5
     }
   
   ];
@@ -102,17 +95,18 @@ useEffect(() => {
 
 
 return (
-      <div
-      className={`
-        fixed z-50 text-sm transition-all duration-300
-        flex flex-row lg:flex-col
-        w-full lg:w-60
-        lg:h-screen
-        top-0 ${lang === "en" ? "left-0" : ""}
-        border-b md:border-b-0 md:border-r
-        ${isDark ? "bg-gray-900 border-gray-700 text-white" : "bg-white border-gray-200 text-black"}
-      `}
-    >
+   <div
+  className={`
+    relative text-sm transition-all duration-300
+    flex lg:flex-col
+    w-full
+    lg:py-0 py-5
+    lg:h-full
+    border-b md:border-b-0 md:border-r
+    ${isDark ? "bg-gray-900 border-gray-700 text-white" : "bg-white border-gray-200 text-black"}
+  `}
+>
+
       {/* Header */}
       <div className={`p-3 lg:border-b lg:mb-5 ${isDark ? "lg:border-gray-700" : "lg:border-gray-100"}`}>
         <div className="flex justify-center items-center gap-2">
@@ -130,7 +124,6 @@ return (
           const isActive = activeStep === step.id;
           const isLastStep = index === steps.length - 1;
           const isCompleted = activeStep > step.id;
-
           return (
             <div key={step.id} className="flex-1 flex items-center lg:items-start group relative z-10">
               <div className="flex w-full md:w-full lg:w-10 lg:flex-col items-center">
@@ -235,35 +228,38 @@ return (
         </div>
       </div>
 
-      {/* Footer */}
-      <div
-        className={`p-3 md:p-6 border-t space-y-2 hidden lg:block ${
-          isDark ? "border-gray-700" : "border-gray-100"
+{/* Footer */}
+<div
+  className={`p-4 md:p-6 border-t hidden lg:flex flex-col justify-between h-full ${
+    isDark ? "border-gray-700 bg-gray-900" : "border-gray-100 bg-white"
+  }`}
+>
+  {/* Links */}
+  <div className="flex flex-col space-y-2">
+    {[
+      { label: "Terms and Conditions", path: "/terms" },
+      { label: "Privacy Policy", path: "/privacy" },
+      { label: "Contact Us", path: "/contact-us" },
+    ].map((link, i) => (
+      <Link
+        key={i}
+        to={link.path}
+        className={`text-sm transition-colors duration-200 hover:underline ${
+          isDark ? "text-sky-400 hover:text-sky-300" : "text-sky-600 hover:text-sky-800"
         }`}
       >
-        <div className="space-y-4">
-          {["Terms and Conditions", "Privacy Policy","Contact Us"].map((label, i) => (
-            <a
-              key={i}
-              href="#"
-              className={`block text-sm transition-colors duration-200 hover:underline ${
-                isDark ? "text-sky-400 hover:text-sky-300" : "text-sky-600 hover:text-sky-800"
-              }`}
-            >
-              {t(label)}
-            </a>
-          ))}
-        </div>
-        <div
-          className={`mt-15 text-center ${
-            isDark ? "border-gray-700" : "border-gray-100"
-          }`}
-        >
-          <p className={`text-xs ${isDark ? "text-gray-500" : "text-gray-500"}`}>
-            {t("© 2025 CV Shop Limited. All rights reserved.")}
-          </p>
-        </div>
-      </div>
+        {t(link.label)}
+      </Link>
+    ))}
+  </div>
+
+  {/* Copyright دائمًا في البوتوم */}
+  <p className={`text-xs text-center mt-4 ${isDark ? "text-gray-400" : "text-gray-500"}`}>
+    {t("© 2025 CV Shop Limited. All rights reserved.")}
+  </p>
+</div>
+
+ 
 
       {/* Compact Footer */}
       <div className="p-2 flex flex-col items-center space-y-1 hidden">

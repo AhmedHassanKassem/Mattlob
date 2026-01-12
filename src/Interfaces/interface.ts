@@ -1,5 +1,11 @@
 import { RefObject } from "react";
 import { MessageType } from "./Enums";
+
+export interface IAllEnAndAr {
+  id?: number
+  en_name: string;
+  ar_name: string;
+}
 export interface IExperience {
   id?: number
   role: IJobTiltes;
@@ -10,12 +16,12 @@ export interface IExperience {
   to_month: string;
   address_info: string;
   remote: boolean;
-  employmentType: boolean;
+  employmentType: string;
   present: boolean;
   country: ICountry;
-  city: IGovernment;
-  province: IDepartment;
-  village: IVillage;
+  city: ICountry;
+  province: ICountry;
+  village: ICountry;
   details: string;
 }
 export interface IVolunteer {
@@ -27,7 +33,7 @@ export interface IVolunteer {
   from_month: string;
   to_month: string;
   country: ICountry;
-  city: IGovernment;
+  city: ICountry;
   details?: string;
 }
 export interface ICourse {
@@ -40,7 +46,7 @@ export interface ICourse {
   from_month: string;
   to_month: string;
   country: ICountry;
-  city: IGovernment;
+  city: ICountry;
   details: string;
 }
 export interface ILanguage {
@@ -58,12 +64,16 @@ export interface IUniversityAndInsts {
   id?: number,
   ar_name?: string,
   en_name?: string,
+  fr_name?: string,
+  de_name?: string,
   edu_type_id?: number
 }
 export interface ISpecialty {
   id?: number,
   ar_name?: string,
   en_name?: string,
+  fr_name?: string,
+  de_name?: string,
   education_id?: number,
   institute_id?: number
 }
@@ -71,18 +81,20 @@ export interface IJobTitleDescription {
   id?: number,
   ar_name?: string,
   en_name?: string,
+  fr_name?: string,
+  de_name?: string,
   jobTitle_Id?: number,
 }
 export interface IEducation {
   id?: number
   edu_level: string;
-  edu_type: boolean;
+  edu_type: string;
   university: IUniversityAndInsts;
   institute: IUniversityAndInsts;
   specialty: ISpecialty;
   college: IUniversityAndInsts;
   country: ICountry;
-  city: IGovernment;
+  city: ICountry;
   from_year: string;
   to_year: string;
 }
@@ -93,16 +105,17 @@ export interface ILinks {
 
 export interface IResume {
   full_name?: string;
-  city?: IGovernment;
+  city?: ICountry;
   country?: ICountry
-  village?: IVillage
-  province?: IDepartment
+  village?: ICountry
+  province?: ICountry
   address_info?: string
   phone?: string
   email?: string
   summary?: string;
-  birth_date?: number | string;
+  birth_date?: string;
   birth_place?: string;
+  gender?: string;
   nationality?: string;
   marital_status?: string;
   military_status?: string;
@@ -110,6 +123,7 @@ export interface IResume {
   languages?: ILanguage[]
   work_History?: IExperience[];
   volunteers?: IVolunteer[];
+  public_service?: IVolunteer[];
   courses?: ICourse[];
   skills?: ISkills[];
   education?: IEducation[];
@@ -160,12 +174,14 @@ export interface ICandidateRegister {
 
 export interface IGrade {
   id?: number;
-  Grade_Name?: string;
+  Grade_name?: string;
 }
 export interface IEduType {
   id?: number;
-  Ar_Name?: string;
-  En_Name?: string;
+  Ar_name?: string;
+  En_name?: string;
+  Fr_name?: string;
+  De_name?: string;
 }
 export interface INotifyPeriod {
   id?: number;
@@ -176,22 +192,20 @@ export interface ICountry {
   id?: number;
   ar_name?: string;
   en_name?: string;
+  fr_name?: string,
+  de_name?: string,
+  gre_name?: string,
+  it_name?: string,
+  heb_name?: string
 }
-export interface ICity {
-  id?: number;
-  ar_name?: string;
-  en_name?: string;
-}
-export interface IDepartment {
-  id?: number;
-  ar_name?: string;
-  en_name?: string;
-  city_id?: number;
-}
+
+
 export interface ISpecialty {
   id?: number;
   ar_name?: string;
   en_name?: string;
+  fr_name?: string;
+  de_name?: string;
   education_id?: number;
   institute_id?: number;
 }
@@ -199,21 +213,16 @@ export interface IJobTiltes {
   id?: number;
   ar_name?: string;
   en_name?: string;
+  fr_name?: string;
+  de_name?: string;
 }
-export interface IGovernment {
-  id?: number;
-  ar_name?: string;
-  en_name?: string;
-}
-export interface IVillage {
-  id?: number;
-  ar_name?: string;
-  en_name?: string;
-}
+
 export interface IQualifs {
   id?: number;
   ar_name?: string;
   en_name?: string;
+  fr_name?: string;
+  de_name?: string;
 }
 export interface IQualifsType {
   id?: number;
@@ -224,8 +233,10 @@ export interface IQualifsType {
 }
 export interface ISkills {
   id?: number;
-  ar_Name?: string;
-  en_Name?: string;
+  ar_name?: string;
+  en_name?: string;
+  fr_name?: string;
+  de_name?: string;
 }
 export interface IRole {
   id?: number;
@@ -239,6 +250,8 @@ export interface ICVData {
   color?: string
   heading?: string,
   work_History?: string,
+  volunteers?: string,
+  public_service?: string,
   education?: string,
   languages?: string,
   courses?: string,
@@ -262,7 +275,7 @@ export interface IUser {
   user_id?: number
   name?: string;
   email?: string;
-  role_id?: number
+  role_id?: string
 }
 export interface IMessageDetail {
   code: number
@@ -279,11 +292,15 @@ export interface IJobSections {
   id: number,
   ar_name: string,
   en_name: string,
+  fr_name?: string,
+  de_name?: string,
 }
 export interface IJobTypes {
   id: number,
   ar_name: string,
   en_name: string,
+  fr_name?: string,
+  de_name?: string,
 }
 export interface IJobData {
   id: number,
@@ -366,4 +383,205 @@ export interface IDurationPrices {
   discount?: number,
   duration_id?: number,
   description?: string
+}
+
+
+export interface ITrainingImage {
+  title?: string,
+  description?: string,
+  base64Image?: string,
+  fileExtension?: string
+}
+export interface IAddTraining {
+  id?: number,
+  cat_id?: number,
+  ar_name?: string,
+  en_name?: string,
+  ar_description?: string,
+  description?: string,
+  link_path?: string,
+  price?: number,
+  courseImage?: ITrainingImage
+}
+
+
+export interface ITraining {
+  id?: number,
+  cat_id?: number,
+  ar_name?: string,
+  en_name?: string,
+  description?: string,
+  ar_description?: string,
+  link_path?: string,
+  image_id?: number,
+  price?: number,
+  image?: string
+  rate?: number
+  userRates?: IRateCourse[]
+}
+export interface IRateCourse {
+  userRate_id?: number
+  user_id?: number
+  course_id?: number
+  comment?: string,
+  name?: string,
+  rate?: number,
+}
+export interface ITrainingCategory {
+  id?: number,
+  ar_name?: string,
+  en_name?: string,
+  image_id?: number,
+  image?: ITrainingImage
+}
+export interface ITrainingCategories {
+  id?: number,
+  ar_name?: string,
+  en_name?: string,
+  description?: string,
+  link_path?: string,
+  image_id?: number,
+  price?: number,
+  image?: string
+}
+export interface ICourseCategories {
+  id?: number,
+  ar_name?: string,
+  en_name?: string,
+  description?: string,
+  link_path?: string,
+  image_id?: number,
+  price?: number,
+  image?: string
+}
+
+export interface IEditProfile {
+  name: string,
+  mobile: string,
+  dob: string,
+  city_id: number,
+  marital_status_id?: number,
+  military_status_id?: number,
+  exemption_reason_id?: number,
+  car_licence: boolean,
+  bike_licence: boolean,
+  passeport_num: string,
+  weight: number,
+  tall: number,
+  user_image: IImage | null,
+  user_cv: IImage | null,
+  user_promo: IImage | null,
+}
+export interface IProfile {
+  name: string,
+  mobile: string,
+  dob: string,
+  email?: string,
+  password?: null, // Added based on JSON, though usually not useful in frontend profile
+  city_id: number,
+  city_ar_name: string,
+  city_en_name: string,
+  gov_id: 49,
+  gov_ar_name: string,
+  gov_en_name: string,
+  country_id: 1,
+  country_ar_name: string,
+  country_en_name: string,
+  marital_status: IAllEnAndAr,
+  military_status: IAllEnAndAr,
+  exexemption_reason: IAllEnAndAr,
+  car_licence: boolean,
+  bike_licence: boolean,
+  passeport_num: string,
+  weight: number,
+  tall: number,
+  experience: IProfileExp[],
+  education: IProfileEdu[],
+  skills: ISkills[],
+  lang: ILanguage[],
+  user_image: IImage | null, // Note: The JSON shows a different structure than base64 IImage, but we might handle both or it's a specific response type.
+  image_id?: number,
+  user_cv: IImage | null,
+  cv_id?: number,
+  user_promo: IImage | null,
+  promo_vedio_id?: number,
+
+  job_title_id: number,
+  jobTitle?: {
+    id: number,
+    ar_name: string,
+    en_name: string
+    [key: string]: any
+  } | null,
+
+  job_description: string,
+  description?: string | null, // From JSON
+  company: string,
+
+  last_update?: string
+}
+export interface ICompanyProfile {
+  name: string,
+  mobile: string,
+  description: string,
+  speciality_id: number,
+  speciality_field: ISpecialty | null,
+  user_image: IImage | null,
+  employees_num: number,
+  established: string,
+  site: string,
+  sub: string
+}
+export interface IProfileExp {
+  id?: number,
+  company?: string,
+  from_date?: string,
+  to_date?: string,
+  city_id?: number,
+  city_ar_name?: string,
+  city_en_name?: string,
+  gov_id?: number,
+  gov_ar_name?: string,
+  gov_en_name?: string,
+  country_ar_name?: string,
+  country_en_name?: string,
+  jobTitle_id?: number,
+  jobTitle_ar_name?: string,
+  jobTitle_en_name?: string,
+  job_description?: string,
+  job_title_name?: string,
+  is_working_now?: boolean,
+  is_remote?: boolean,
+  country_id?: number
+}
+export interface IProfileEdu {
+  id?: number,
+  edu_type_id?: number,
+  edu_type_ar_name?: string,
+  edu_type_en_name?: string,
+  university_institute_id?: number,
+  university_institute_ar_name?: string,
+  university_institute_en_name?: string,
+  college_id?: number,
+  college_ar_name?: string,
+  college_en_name?: string,
+  speciality_id?: number,
+  speciality_ar_name?: string,
+  speciality_en_name?: string,
+  from_date?: string,
+  to_date?: string,
+  country_id?: number,
+  country_ar_name?: string,
+  country_en_name?: string,
+  city_id?: number,
+  city_ar_name?: string,
+  city_en_name?: string,
+}
+export interface IProfileLang {
+  id?: number,
+  ar_name?: string,
+  en_name?: string,
+  proficiency_id?: number,
+  proficiency_ar_name?: string,
+  proficiency_en_name?: string
 }

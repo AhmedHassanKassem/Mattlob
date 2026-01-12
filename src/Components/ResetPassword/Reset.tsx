@@ -7,6 +7,7 @@ import { IMessageDetail } from "../../Interfaces/interface"
 import { useNavigate } from "react-router-dom"
 import OTPInput from "../../Containers/OTPInput"
 import Button from "../../Containers/Button"
+import { useTranslation } from "react-i18next"
 
 const ResetPassword = () => {
     const [otp, setOtp] = useState("")
@@ -19,7 +20,7 @@ const ResetPassword = () => {
     const navigate = useNavigate()
     const initialTime = 10;
     const [secondsLeft, setSecondsLeft] = useState<number>(0);
-
+   const {t} = useTranslation()
     const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
     const runTimer = (startFrom: number) => {
@@ -100,11 +101,12 @@ const ResetPassword = () => {
             const res = await axiosInst.post("/api/Auth/resetPassword", { email, newPassword, otp })
             if (res.data.message.messageType === MessageType.Success) {
                 setIsSuccess(true)
-                setTimeout(() => {
-                    navigate('/login')
-                }, 3000);
-            } else {
                 console.log(res);
+                
+                // setTimeout(() => {
+                //     navigate('/')
+                // }, 3000);
+            } else {
                 setIsError(true)
                 setErrorMessage(res.data.message.messages)
             }
@@ -124,12 +126,11 @@ const ResetPassword = () => {
                     <div className="bg-white p-6 rounded-md shadow-md max-w-md w-full text-center animate__animated animate__fadeInDown" onClick={(e) => { e.stopPropagation() }}>
                         <div className="flex flex-col items-center gap-1">
                             <CheckCircle size={50} className="text-green-500" />
-                            <p className="text-lg font-semibold">Your password reset successfully</p>
-                            <p className="text-sm">now returning to login page ...</p>
+                            <p className="text-lg font-semibold">{t("Your password reset successfully")}</p>
+                            <p className="text-sm">{t("now returning to homepage")} ...</p>
                         </div>
                     </div>
                 </div>
-
             </> : null}
             <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md border border-gray-100">
                 {/* Header */}
@@ -139,7 +140,7 @@ const ResetPassword = () => {
                         <div className="flex justify-center">
                             <Check size={30} className="text-green-500" />
                         </div>
-                        <p> We sent a 6 digit one time password to your account <strong>{email}</strong>, please check your inbox.</p>
+                        <p> {t("We sent a 6 digit one time password to your account")} <strong>{email}</strong>, {t("please check your inbox.")}</p>
                     </div>
 
 
@@ -169,7 +170,7 @@ const ResetPassword = () => {
                             htmlFor="email"
                             className="block text-sm font-medium text-gray-700 mb-2 flex justify-between"
                         >
-                            OTP (one time password)
+                            OTP {t("one time password")}
                             <div>
                                 {secondsLeft === 0 ? (
                                     <Button
@@ -181,13 +182,13 @@ const ResetPassword = () => {
                                         }}
                                         buttonContent={
                                             <div>
-                                                <p className="text-sky-500 hover:underline text-sm">Resend code</p>
+                                                <p className="text-sky-500 hover:underline text-sm">{t("Resend code")}</p>
                                             </div>
                                         }
                                     />
                                 ) : (
                                     <div className="justify-end flex mx-2 text-sky-500 items-center gap-2">
-                                        <p className="text-gray-500 text-xs">Resend code after</p>
+                                        <p className="text-gray-500 text-xs">{t("Resend code after")}</p>
                                         <p className="font-bold">{formatTime(secondsLeft)}</p>
                                     </div>
                                 )}
@@ -195,32 +196,25 @@ const ResetPassword = () => {
 
                         </label>
                         <div className="relative">
-                            {/* <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <AtSign className="h-5 w-5 text-gray-400" />
-                </div> */}
                             <OTPInput onChange={(code: string) => setOtp(code)} />
 
                         </div>
 
                     </div>
-                    <div className="relative">
+                    <div className="relative" >
                         <label
                             htmlFor="email"
                             className="block text-sm font-medium text-gray-700 mb-2"
                         >
-                            Enter new password
+                            {t("Enter new password")}
                         </label>
                         <div className="relative">
-                            {/* <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <AtSign className="h-5 w-5 text-gray-400" />
-                </div> */}
                             <Input
                                 type="password"
                                 name="newPassword"
                                 onChange={handleData}
                                 value={newPassword}
                                 className="block w-full pl-5 pr-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-gray-50 focus:bg-white placeholder-gray-400"
-                                placeholderType="Enter your new password"
                                 required />
                         </div>
 
@@ -231,16 +225,16 @@ const ResetPassword = () => {
                         type="submit"
                         className="w-full bg-sky-600 text-white py-3 px-4 rounded-lg font-medium hover:from-blue-600 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transform hover:scale-[1.02] transition-all duration-200 shadow-lg hover:shadow-xl"
                     >
-                        Confirm
+                        {t("Confirm")}
                     </button>
                 </form><div className="mt-8 text-center">
                     <p className="text-sm text-gray-600">
-                        Remember your password?{" "}
+                        {t("Remember your password?")}{" "}
                         <a
                             href="/login"
                             className="text-sky-600 hover:text-sky-700 font-medium hover:underline transition-colors duration-200"
                         >
-                            Sign in here
+                            {t("signIn")}
                         </a>
                     </p>
                 </div>

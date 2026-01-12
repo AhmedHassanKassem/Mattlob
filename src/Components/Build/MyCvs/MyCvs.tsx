@@ -1,7 +1,7 @@
 import { useDispatch, useSelector } from "react-redux"
 import { AppDispatch, RootState } from "../../../Redux/store"
 import { useEffect } from "react";
-import Templates from "../ChooseTemplate/Templates";
+import TemplatePreview from "../ChooseTemplate/TemplatePreview";
 import { useNavigate } from "react-router-dom";
 import { setResumeColor } from "../../../Redux/Slices/resumeColorSlice";
 import { SquareLoader } from "react-spinners";
@@ -154,31 +154,12 @@ const MyCvs = () => {
 
                                     {/* CV Preview Container */}
                                     <div className="bg-gray-50 rounded-xl p-4 scrollbar-hide">
-                                        <div
-                                            className="relative bg-white rounded-lg shadow-sm overflow-hidden scrollbar-hide"
-                                            style={{
-                                                width: `${baseWidth * scale}px`,
-                                                height: `${1100 * scale}px`,
-                                            }}
-                                        >
-                                            <div
-                                                style={{
-                                                    transform: `scale(${scale})`,
-                                                    transformOrigin: "top left",
-                                                    width: `${baseWidth}px`,
-                                                }}
-                                            >
-                                                <div
-                                                    style={{
-                                                        maxHeight: `${900 / scale}px`,
-                                                        overflowY: "auto",
-                                                    }}
-                                                    className="scrollbar-hide"
-                                                >
-                                                    <Templates selectedTempId={resume.temp_id} resume={resume} userTemps={cvData} />
-                                                </div>
-                                            </div>
-                                        </div>
+                                        <TemplatePreview
+                                            selectedTempId={resume.temp_id}
+                                            resume={resume}
+                                            scale={scale}
+                                            baseWidth={baseWidth}
+                                        />
                                     </div>
                                 </div>
                             </div>

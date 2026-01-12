@@ -14,6 +14,10 @@ import { getEngagedRolesReducer } from './RecruiterRedux/EngagedJobs/getEngagedJ
 import isDarkSlice from './Slices/isDarkSlice';
 import langSlice from './Slices/langSlice';
 import resumeLangSlice from './Slices/resumeLang';
+import { getTrainingsReducer } from './Training/trainingReducer';
+import { getAllTrainingsReducer } from './Training/getAllTrainingsReducer';
+import { getTrainingsCategoryReducer } from './Training/Categories/trainingCategoryReducer';
+import { getUserProfileReducer } from './GetUserProfile/getUserProfileReducer';
 
 const rootReducer = combineReducers({
    token : tokenSlice,
@@ -23,7 +27,11 @@ const rootReducer = combineReducers({
    foundCv : foundCv,
    skills : getSkillsReducer,
    roles : getRolesReducer,
+   profile : getUserProfileReducer,
    engagedRoles : getEngagedRolesReducer,
+   trainings : getTrainingsReducer,
+   trainingsCats : getTrainingsCategoryReducer,
+   allTrainings : getAllTrainingsReducer,
    resumeColor : resumeColorSlice,
    temps : tempsSlice,
    lang : langSlice,

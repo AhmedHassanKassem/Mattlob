@@ -36,7 +36,7 @@ useEffect(() => {
             <Button
               title={t("useThisTemp")}
               disabled={findCv.temp_id == 0}
-              onClick={() => navigate("/build-resume/select-resume")}
+              onClick={() => navigate("/build-resume/fill-data")}
               titleClassname={`p-3 rounded-full text-white py-4 px-8 transition-colors duration-300 ${
                 findCv.temp_id == 0
                   ? isDark

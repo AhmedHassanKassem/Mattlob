@@ -2,11 +2,11 @@ import { useNavigate } from "react-router-dom"
 import Button from "../../../Containers/Button"
 import Select from "../../../Containers/Select"
 import SideBar from "../../../Containers/SideBar"
-import Templates, { sampleResume } from "../ChooseTemplate/Templates"
+import TemplatePreview, { sampleResume } from "../ChooseTemplate/TemplatePreview"
 import { useEffect, useState } from "react"
 import { ChevronLeft, ChevronRight, Eye, LogOut, Pen, Trash2, X } from "lucide-react"
 import { toast } from "react-toastify"
-import { ICountry, ICVData, IEducation, IGovernment, IQualifs, IQualifsType, IResume, ISpecialty, IUniversityAndInsts } from "../../../Interfaces/interface"
+import { ICountry, ICVData, IEducation, IQualifs, IQualifsType, IResume, ISpecialty, IUniversityAndInsts } from "../../../Interfaces/interface"
 import { axiosInst } from "../../../axios/axios"
 import { useDispatch, useSelector } from "react-redux"
 import { AppDispatch, RootState } from "../../../Redux/store"
@@ -16,33 +16,39 @@ import { t } from "i18next"
 import RadioButton from "../../../Containers/Radiobutton"
 import { BounceLoader } from "react-spinners"
 import { removeCookie } from "../../../Utils/cookies"
+import MattlobSpinner from "../../../Containers/MattlobSpinners"
+import DeleteModal from "../../../Containers/DeleteModal"
 
 const Education = () => {
   const navigate = useNavigate()
   const dispatch: AppDispatch = useDispatch()
   const token = useSelector((state: RootState) => state.token.token)
   const resumeColor = useSelector((state: RootState) => state.resumeColor.resumeColor)
-  const lang = useSelector((state: RootState) => state.lang.lang)
+  const lang = useSelector((state: RootState) => state.resumeLang.resumeLang)
   const [showPreview, setShowPreview] = useState(false)
+  const [deleteModal, setDeleteModal] = useState(false)
   const [selectedTab, setSelectedTab] = useState("education")
   const [countries, setCountries] = useState<ICountry[]>([])
-  const [governs, setGoverns] = useState<IGovernment[]>([])
+  const [governs, setGoverns] = useState<ICountry[]>([])
   const [specialities, setSpecialities] = useState<ICountry[]>([])
   const isDark = useSelector((state: RootState) => state.isDark.isDark)
   const [universities, setUniveristies] = useState<IUniversityAndInsts[]>([])
   const [eduId, setEduId] = useState(0);
   const [qualifs, setQualifs] = useState<IQualifsType[]>([]);
-  const [colleges, setColleges] = useState<IQualifs[]>([]);
+  const [College, setCollege] = useState<IQualifs[]>([]);
   const [Insts, setInsts] = useState<IQualifs[]>([]);
   const [loadingUnivsOrInsts, setLoadingUnivsOrInsts] = useState(false);
-
+  const [loading, setLoading] = useState(false);
+  const getName = (obj: any, lang: string) => {
+    return obj?.[`${lang}_name`] || obj?.en_name || obj?.ar_name || '';
+  };
   const [edu, setEdu] = useState<IEducation>({
     id: 0,
     edu_level: "",
     university: {},
     institute: {},
     specialty: {},
-    edu_type: true,
+    edu_type: "",
     college: {},
     country: {},
     city: {},
@@ -74,15 +80,49 @@ const Education = () => {
 
   };
 
+  const toArabicNumbers = (input: string | number) => {
+    const enToArMap: Record<string, string> = {
+      "0": "٠",
+      "1": "١",
+      "2": "٢",
+      "3": "٣",
+      "4": "٤",
+      "5": "٥",
+      "6": "٦",
+      "7": "٧",
+      "8": "٨",
+      "9": "٩"
+    };
+
+    return input
+      .toString()
+      .replace(/[0-9]/g, (d) => enToArMap[d]);
+  };
 
 
   const handleEduChange = async (field: keyof IEducation, value: any) => {
     if (field === "edu_level") {
       const findQualifs: IQualifsType = qualifs.find((s: IQualifsType) => s.id == value)!
       setEdu(prev => ({ ...prev, [field]: findQualifs?.en_name! }));
-      await getAllUnivsOrInstitutesByType(Number(value));
+      await getAllUnivsOrInstituteByType(Number(value));
     }
+    if (field === 'to_year') {
+      if (
+        edu.from_year &&
+        value &&
+        Number(edu.from_year) > Number(value)
+      ) {
+        setErrors({
+          from_year: t("Start date cannot be after end date")
+        })
+      } else {
+        setErrors({
+          from_year: ""
 
+        })
+      }
+
+    }
     setEdu(prev => ({
       ...prev,
       [field]: value
@@ -92,8 +132,8 @@ const Education = () => {
     let selectedObj: any;
 
     if (field === "college") {
-      selectedObj = colleges.find((x) => x.id === value);
-    
+      selectedObj = College.find((x) => x.id === value);
+
     }
     else if (field === "university") {
       selectedObj = universities.find((x) => x.id === value);
@@ -110,6 +150,11 @@ const Education = () => {
       [field]: selectedObj || {}
     }));
   };
+  const eduOptions = [
+    { value: "remote", label: "Remote" },
+    { value: "onsite", label: "Onsite" },
+    { value: "mixed", label: "Mixed/Hybrid" },
+  ];
 
 
 
@@ -133,6 +178,41 @@ const Education = () => {
       courses: JSON.stringify(resumeData.courses || []),
     };
   };
+  useEffect(() => {
+    const educErrors: Partial<Record<keyof IEducation, string>> = {};
+
+    const requiredFields: (keyof IEducation)[] =
+      edu.edu_level === "1"
+        ? ["edu_type", "university", "specialty", "college", "city", "country", "from_year", "to_year"]
+        : ["edu_type", "specialty", "institute", "city", "country", "from_year", "to_year"];
+
+    requiredFields.forEach((key) => {
+      const value = edu[key];
+      let isEmpty = false;
+
+      // لو الحقل object (country, province, city, village)
+      if (typeof value === "object" && value !== null) {
+        isEmpty = Object.keys(value).length === 0;
+      } else if (value === null || value === undefined || (typeof value === "string" && value.trim() === "")) {
+        isEmpty = true;
+      }
+
+      if (isEmpty) {
+        educErrors[key] = t("Required");
+      }
+    });
+
+    // التحقق من تواريخ from_year و to_year
+    if (edu.from_year && edu.to_year && Number(edu.from_year) > Number(edu.to_year)) {
+      educErrors.from_year = t("Start date cannot be after end date");
+    }
+
+    setErrors(educErrors);
+  }, [edu, t]);
+
+
+
+
   const addEducation = () => {
     const newErrors: Partial<Record<keyof IEducation, string>> = {};
     try {
@@ -198,13 +278,13 @@ const Education = () => {
           newErrors[key] = t("Required");
           return;
         }
-if (
-        edu.from_year &&
-        edu.to_year &&
-        Number(edu.from_year) > Number(edu.to_year)
-      ) {
-        newErrors.from_year = t("Start date cannot be after end date");
-      }
+        if (
+          edu.from_year &&
+          edu.to_year &&
+          Number(edu.from_year) > Number(edu.to_year)
+        ) {
+          newErrors.from_year = t("Start date cannot be after end date");
+        }
 
         if (["country", "city", "from_year", "to_year"].includes(key) && isEmpty) {
           newErrors[key] = t("Required");
@@ -222,12 +302,13 @@ if (
         setResumeData(updatedResume);
         localStorage.setItem("resumeData", JSON.stringify(updatedResume));
         setCountries([])
+        getCountries()
         setSpecialities([])
         setGoverns([])
         setEdu({
           id: 0,
           edu_level: "",
-          edu_type: true,
+          edu_type: "",
           college: {},
           university: {},
           institute: {},
@@ -237,10 +318,14 @@ if (
           from_year: "",
           to_year: "",
         });
+        eduId > 0 ? toast.success(t("Education updated successfully")) : toast.success(t("Education added successfully"));
         setEduId(0);
+
       }
     } catch (error) {
       console.error("Error in add Education:", error);
+    } finally {
+      setLoading(false)
     }
   };
 
@@ -279,11 +364,11 @@ if (
 
 
     const findEdu: IEducation = resumeData.education?.find((exp: IEducation) => exp.id == expId)!
-    getAllUnivsOrInstitutesByType(Number(findEdu.edu_level))
+    getAllUnivsOrInstituteByType(Number(findEdu.edu_level))
     if (findEdu.edu_level === "1") {
-      await getSpecialitiesOfColleges(findEdu.college.id)
+      await getSpecialitiesOfCollege(findEdu.college.id)
     } else if (findEdu.edu_level === "2") {
-      await getSpecialitiesOfInstitutes(findEdu.institute.id)
+      await getSpecialitiesOfInstitute(findEdu.institute.id)
     }
     await getGoverns(findEdu.country.id!)
     if (findEdu) {
@@ -313,6 +398,9 @@ if (
 
     setResumeData(updatedResume);
     localStorage.setItem("resumeData", JSON.stringify(updatedResume));
+    toast.success(t("Education deleted successfully"));
+    setDeleteModal(false)
+    setEduId(0)
   };
   useEffect(() => {
     const myTempId = JSON.parse(localStorage.getItem('tempId') || '0');
@@ -322,19 +410,27 @@ if (
     setResumeData(storedResume)
   }, []);
   const handleNext = async () => {
-    if (resumeData.education?.length === 0) {
-      toast.warn("Please add at least one education!")
-    } else {
-      const res = await axiosInst.post('api/CV_Users/AddUserDateToTemplate', mapResumeToICVData(), {
-        headers: {
-          'Content-Type': `application/json`,
-          'Authorization': `Bearer ${token}`
+    setLoading(true)
+    try {
+      if (resumeData.education?.length === 0) {
+        toast.warn(t("Please add at least one education"))
+        setLoading(false)
+      } else {
+        const res = await axiosInst.post('api/CV_Users/AddUserDateToTemplate', mapResumeToICVData(), {
+          headers: {
+            'Content-Type': `application/json`,
+            'Authorization': `Bearer ${token}`
+          }
+        })
+        if (res.status === 200) {
+          navigate('/build-resume/work-history')
         }
-      })
-      if (res.status === 200) {
-        navigate('/build-resume/add-skills')
       }
+    } catch (error) {
+      console.log(error);
+
     }
+
 
 
   };
@@ -351,13 +447,13 @@ if (
     getAllEduLevels();
     getAllEduTypes()
     const tab = localStorage.getItem('tabSelected')
-    if(tab){
+    if (tab) {
       selectTab(tab)
     }
   }, []);
 
 
-  const getAllUnivsOrInstitutesByType = async (levelId: number) => {
+  const getAllUnivsOrInstituteByType = async (levelId: number) => {
     setLoadingUnivsOrInsts(true); // ⏳ بدء التحميل
     try {
       setUniveristies([]);
@@ -403,7 +499,7 @@ if (
       }
     });
     if (res) {
-      setColleges(res.data.data);
+      setCollege(res.data.data);
     } else {
       console.log("error getting edu types");
     }
@@ -421,7 +517,7 @@ if (
       console.log("error getting edu types");
     }
   };
-  const getSpecialitiesOfColleges = async (collegeId?: number) => {
+  const getSpecialitiesOfCollege = async (collegeId?: number) => {
     const res = await axiosInst.get(`/api/Common/GetSpecialtyByEduId?facultyId=${collegeId}`, {
       headers: {
         'Content-Type': `application/json`,
@@ -434,7 +530,7 @@ if (
       console.log("error getting edu types");
     }
   };
-  const getSpecialitiesOfInstitutes = async (instituteId?: number) => {
+  const getSpecialitiesOfInstitute = async (instituteId?: number) => {
     const res = await axiosInst.get(`/api/Common/GetSpecialtyByEduId?instituteId=${instituteId}`, {
       headers: {
         'Content-Type': `application/json`,
@@ -471,22 +567,22 @@ if (
     }
   };
   useEffect(() => {
-    const getSelectedTab = localStorage.getItem("tabSelected")
-    if (getSelectedTab === "") {
-      selectTab(getSelectedTab!)
-    }
     getCountries();
   }, []);
 
   const selectTab = (tab?: string) => {
     setSelectedTab(tab!)
-    localStorage.setItem("tabSelected", tab!)
   }
   return (
     <div
       className={`overflow-y-auto hide-scrollbar h-screen w-full transition-all duration-500 ${isDark ? "bg-gray-900 text-gray-100" : "bg-gray-50 text-gray-900"
         }`}
     >
+      {deleteModal && <DeleteModal isOpen={true} onConfirm={() => deleteEdu(eduId)} onCancel={() => setDeleteModal(false)} />}
+      {loading &&
+        <div className='min-h-screen items-center flex justify-center bg-gray-900/90 fixed inset-0 z-100'>
+          <MattlobSpinner variant="orbit" size="md" color="white" />
+        </div>}
       {loadingUnivsOrInsts ? <div className="fixed inset-0 flex justify-center items-center backdrop-blur-sm">
         <BounceLoader color="#0084d1" /></div> : null}
       <div className="grid grid-cols-12 gap-6">
@@ -503,19 +599,19 @@ if (
           <div className="flex justify-between">
             {/* Tabs */}
             <div
-              className={`flex mb-10 items-center w-full text-sm font-medium text-center ${isDark ? "text-gray-300" : "text-gray-500"
+              className={`flex mb-10 gap-3 items-center w-full text-sm font-medium text-center ${isDark ? "text-gray-300" : "text-gray-500"
                 }`}
             >
               <div>
                 <a
                   onClick={() => selectTab("education")}
-                  className={`inline-block cursor-pointer lg:px-10 px-5 py-2 rounded-md ${selectedTab == "education"
+                  className={`inline-block font-bold cursor-pointer lg:px-10 px-5 py-2 rounded-md ${selectedTab == "education"
                     ? isDark
                       ? "bg-gray-700 text-white shadow-md"
-                      : "bg-white shadow-md text-sky-700"
+                      : "bg-sky-700 shadow-md text-white"
                     : isDark
                       ? "text-gray-300 hover:text-white hover:bg-gray-800"
-                      : "text-black hover:text-sky-700 hover:shadow-lg"
+                      : "text-sky-700  bg-sky-200 hover:shadow-lg"
                     } transition-all duration-500`}
                 >
                   {t("education")}
@@ -525,13 +621,13 @@ if (
               <div>
                 <a
                   onClick={() => selectTab("courses")}
-                  className={`inline-block cursor-pointer lg:px-10 px-5 py-2 rounded-md ${selectedTab == "courses"
+                  className={`inline-block font-bold cursor-pointer lg:px-10 px-5 py-2 rounded-md ${selectedTab == "courses"
                     ? isDark
                       ? "bg-gray-700 text-white shadow-md"
-                      : "bg-white shadow-md text-sky-700"
+                      : "bg-sky-700 shadow-md text-white"
                     : isDark
                       ? "text-gray-300 hover:text-white hover:bg-gray-800"
-                      : "text-black hover:text-sky-700 hover:shadow-lg"
+                      : "text-sky-700  bg-sky-200 hover:shadow-lg"
                     } transition-all duration-500`}
                 >
                   {t("courses")}
@@ -585,7 +681,7 @@ if (
                 onSubmit={(e) => e.preventDefault()}
               >
                 {/* Select fields */}
-                <div className="lg:col-span-6 col-span-12 px-2">
+                <div className={`${edu.edu_level === "1" ? "lg:col-span-3" : "lg:col-span-4"} col-span-12 px-2`}>
                   <Select
                     forSelect={t("Choose")}
                     className={`w-full border rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500 ${isDark
@@ -595,11 +691,15 @@ if (
                     label={t("Education Level")}
                     oneValue={
                       <>
-                        {qualifs.map((deg: any, index: number) => (
-                          <option key={index} value={deg.id}>
-                            {lang === "en" ? deg.en_name : deg.ar_name}
+                        {qualifs.map((deg: any, index: number) => {
+                          const key = `${lang}_name` as keyof IQualifsType;
+                          const name = deg[key]?.toString();
+                          return <option key={index} value={deg.id}>
+                            {name
+                              ? name.charAt(0).toUpperCase() + name?.slice(1)
+                              : t("Choose")}
                           </option>
-                        ))}
+                        })}
                       </>
                     }
                     value={edu.edu_level?.toString()}
@@ -611,7 +711,7 @@ if (
                   </div>
                 </div>
                 {edu.edu_level === "1" && (
-                  <div className="lg:col-span-6 col-span-12 px-2">
+                  <div className={`${edu.edu_level === "1" ? "lg:col-span-3" : "lg:col-span-4"} col-span-12 px-2`}>
                     <Select
                       forSelect={universities.length > 0 ? "" : t("Choose")}
                       className={`w-full border rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500 ${isDark
@@ -622,11 +722,15 @@ if (
                       value={edu.university?.id}
                       oneValue={
                         <>
-                          {universities.map((univ: IUniversityAndInsts, index: number) => (
-                            <option key={index} value={univ.id}>
-                              {lang === "en" ? univ.en_name : univ.ar_name}
+                          {universities.map((univ: IUniversityAndInsts, index: number) => {
+                            const key = `${lang}_name` as keyof IUniversityAndInsts;
+                            const name = univ[key]?.toString();
+                            return <option key={index} value={univ.id}>
+                              {name
+                                ? name.charAt(0).toUpperCase() + name?.slice(1)
+                                : t("Choose")}
                             </option>
-                          ))}
+                          })}
                         </>
                       }
                       onChange={(e) => handleChangeCollegeOrInst("university", Number(e.target.value))}
@@ -639,10 +743,10 @@ if (
 
 
                 {/* Study Type */}
-                <div className="lg:col-span-6 col-span-12 px-2">
+                <div className={`${edu.edu_level === "1" ? "lg:col-span-3" : "lg:col-span-4"} col-span-12 px-2`}>
                   {edu.edu_level === "1" ? <Select
                     forSelect={
-                      colleges.length > 0
+                      College.length > 0
                         ? ""
                         : t("Choose")
                     }
@@ -650,18 +754,22 @@ if (
                       ? "bg-gray-800 border-gray-700 text-gray-100"
                       : "bg-white border-gray-300 text-black"
                       }`}
-                    label={t("Colleges")}
+                    label={t("College")}
                     value={edu.college?.id}
                     oneValue={
                       <>
-                        {colleges.map((deg: any, index: number) => (
-                          <option key={index} value={deg.id}>
-                            {lang === "en" ? deg.en_name : deg.ar_name}
+                        {College.map((deg: any, index: number) => {
+                          const key = `${lang}_name` as keyof IUniversityAndInsts;
+                          const name = deg[key]?.toString();
+                          return <option key={index} value={deg.id}>
+                            {name
+                              ? name.charAt(0).toUpperCase() + name?.slice(1)
+                              : t("Choose")}
                           </option>
-                        ))}
+                        })}
                       </>
                     }
-                    onChange={(e) => { handleChangeCollegeOrInst("college", Number(e.target.value)), getSpecialitiesOfColleges(Number(e.target.value)) }
+                    onChange={(e) => { handleChangeCollegeOrInst("college", Number(e.target.value)), getSpecialitiesOfCollege(Number(e.target.value)) }
                     }
                     errorMessage={errors.college}
                   /> :
@@ -676,18 +784,22 @@ if (
                         ? "bg-gray-800 border-gray-700 text-gray-100"
                         : "bg-white border-gray-300 text-black"
                         }`}
-                      label={t("Institutes")}
+                      label={t("Institute")}
                       value={edu.institute?.id}
                       oneValue={
                         <>
-                          {Insts.map((deg: any, index: number) => (
-                            <option key={index} value={deg.id}>
-                              {lang === "en" ? deg.en_name : deg.ar_name}
+                          {Insts.map((deg: any, index: number) => {
+                            const key = `${lang}_name` as keyof IUniversityAndInsts;
+                            const name = deg[key]?.toString();
+                            return <option key={index} value={deg.id}>
+                              {name
+                                ? name.charAt(0).toUpperCase() + name?.slice(1)
+                                : t("Choose")}
                             </option>
-                          ))}
+                          })}
                         </>
                       }
-                      onChange={(e) => { handleChangeCollegeOrInst("institute", Number(e.target.value)), getSpecialitiesOfInstitutes(Number(e.target.value)) }
+                      onChange={(e) => { handleChangeCollegeOrInst("institute", Number(e.target.value)), getSpecialitiesOfInstitute(Number(e.target.value)) }
                       }
                       errorMessage={errors.institute}
                     />}
@@ -695,7 +807,7 @@ if (
                   </div>
                 </div>
 
-                <div className="lg:col-span-6 col-span-12 px-2">
+                <div className={`${edu.edu_level === "1" ? "lg:col-span-3" : "lg:col-span-4"} col-span-12 px-2`}>
                   <Select
                     forSelect={
                       specialities.length > 0
@@ -710,11 +822,15 @@ if (
                     value={edu.specialty?.id}
                     oneValue={
                       <>
-                        {specialities.map((spec: ISpecialty, index: number) => (
-                          <option key={index} value={spec.id}>
-                            {lang === "en" ? spec.en_name : spec.ar_name}
+                        {specialities.map((spec: ISpecialty, index: number) => {
+                          const key = `${lang}_name` as keyof ISpecialty;
+                          const name = spec[key]?.toString();
+                          return <option key={index} value={spec.id}>
+                            {name
+                              ? name.charAt(0).toUpperCase() + name?.slice(1)
+                              : t("Choose")}
                           </option>
-                        ))}
+                        })}
                       </>
                     }
                     onChange={(e) =>
@@ -722,7 +838,7 @@ if (
                     }
                     errorMessage={errors.specialty}
                   />
-               
+
                 </div>
 
                 {/* Location */}
@@ -741,14 +857,18 @@ if (
                     value={edu.country?.id}
                     oneValue={
                       <>
-                        {countries?.map((country: ICountry, index: number) => (
-                          <option key={index} value={country.id}>
-                            {lang === "en" ? country?.en_name
-                              ?.charAt(0)
-                              .toUpperCase() +
-                              country.en_name?.slice(1)! : country.ar_name}
-                          </option>
-                        ))}
+                        {countries?.map((country: ICountry) => {
+                          const key = `${lang}_name` as keyof ICountry;
+                          const name = country[key]?.toString();
+
+                          return (
+                            <option key={country.id} value={country.id}>
+                              {name
+                                ? name.charAt(0).toUpperCase() + name?.slice(1)
+                                : t("Choose")}
+                            </option>
+                          );
+                        })}
                       </>
                     }
                   />
@@ -767,14 +887,18 @@ if (
                     value={edu.city?.id}
                     oneValue={
                       <>
-                        {governs?.map((city: IGovernment, index: number) => (
-                          <option key={index} value={city.id}>
-                            {lang === "en" ? city?.en_name
-                              ?.charAt(0)
-                              .toUpperCase() +
-                              city.en_name?.slice(1)! : city.ar_name}
-                          </option>
-                        ))}
+                        {governs?.map((gov: ICountry) => {
+                          const key = `${lang}_name` as keyof ICountry;
+                          const name = gov[key]?.toString();
+
+                          return (
+                            <option key={gov.id} value={gov.id}>
+                              {name
+                                ? name.charAt(0).toUpperCase() + name?.slice(1)
+                                : t("Choose")}
+                            </option>
+                          );
+                        })}
                       </>
                     }
                   />
@@ -797,7 +921,7 @@ if (
                           <>
                             {workYears.map((year, index) => (
                               <option key={index} value={year}>
-                                {year}
+                                {lang === 'ar' ? toArabicNumbers(year) : year}
                               </option>
                             ))}
                           </>
@@ -823,7 +947,7 @@ if (
                           <>
                             {workYears.map((year, index) => (
                               <option key={index} value={year}>
-                                {year}
+                                {lang === 'ar' ? toArabicNumbers(year) : year}
                               </option>
                             ))}
                           </>
@@ -837,29 +961,31 @@ if (
                     </div>
                   </div>
                 </div>
-                <div className="lg:col-span-6 grid grid-cols-3 px-3">
-                  <div className="col-span-12 mb-2">
-                    <h1>{t("Study type")}</h1>
+                <div className="col-span-12 px-2">
+                  <div className="lg:col-span-12 col-span-6">
+                    <h1 className="font-semibold">{t("Study type")}</h1>
                   </div>
-                  <RadioButton
-                    name="eduType"
-                    value="true"
-                    label={t("Remotely")}
-                    checked={edu.edu_type === true}
-                    onChange={(e) => setEdu((prev) => ({
-                      ...prev,
-                      edu_type: e.target.value === "true",
-                    }))} />
-
-                  <RadioButton
-                    name="eduType"
-                    value="false"
-                    label={t("Onsite")}
-                    checked={edu.edu_type === false}
-                    onChange={(e) => setEdu((prev) => ({
-                      ...prev,
-                      edu_type: e.target.value === "true",
-                    }))} />
+                  <div className="flex w-100 items-center gap-5 mt-3">
+                    {eduOptions.map((opt) => (
+                      <div
+                        key={opt.value}
+                        className="col-span-12 lg:col-span-3 mb-5 w-full"
+                      >
+                        <RadioButton
+                          name="employmentType"
+                          value={opt.label}
+                          label={t(opt.label)}
+                          checked={edu?.edu_type === opt.label}
+                          onChange={(e) =>
+                            setEdu((prev) => ({
+                              ...prev,
+                              edu_type: e.target.value,
+                            }))
+                          }
+                        />
+                      </div>
+                    ))}
+                  </div>
                 </div>
                 {/* Add / Update */}
                 <div className="col-span-12 flex justify-end mb-10">
@@ -911,7 +1037,7 @@ if (
                               >
                                 {t("Education Type")}:
                               </span>
-                              {qualifs.find((qual: IQualifsType) => qual.id == Number(edu.edu_level))?.[lang === 'en' ? 'en_name' : 'ar_name']}
+                              {getName(qualifs.find((qual: IQualifsType) => qual.id == Number(edu.edu_level)), lang!)}
                             </p>
                           </div>
 
@@ -928,7 +1054,7 @@ if (
                                 {t("Field of study")}:
                               </span>
                               <span className="inline-flex items-center px-3 mx-3 py-1 rounded-full text-sm font-medium bg-blue-50 text-blue-700 border border-blue-200">
-                                {edu.edu_level === "1" ? lang === 'en' ? edu.college.en_name : edu.college.ar_name : edu.edu_level === "2" ? edu.institute?.en_name! : edu.college?.en_name!}
+                                {edu.edu_level === "1" ? getName(edu.college, lang!) : edu.edu_level === "2" ? getName(edu.institute, lang!) : getName(edu.college, lang!)}
                               </span>
                             </p>
                           </div>
@@ -945,7 +1071,7 @@ if (
                                 {t("Specialty")}:
                               </span>
                               <span className="inline-flex items-center px-3 mx-3 py-1 rounded-full text-sm font-medium bg-blue-50 text-blue-700 border border-blue-200">
-                                {lang === 'en' ? edu.specialty.en_name : edu.specialty.ar_name}
+                                {getName(edu.specialty, lang!)}
                               </span>
                             </p>
                           </div>
@@ -962,7 +1088,7 @@ if (
                                 {t("University")}:
                               </span>
                               <span className="inline-flex items-center px-3 mx-3 py-1 rounded-full text-sm font-medium bg-blue-50 text-blue-700 border border-blue-200">
-                                {lang === 'en' ? edu.university.en_name : edu.university.ar_name}
+                                {getName(edu.university, lang!)}
                               </span>
                             </p>
                           </div>}
@@ -980,7 +1106,7 @@ if (
                                 {t("Location")}:
                               </span>
                               <span className="inline-flex items-center px-2.5 mx-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200">
-                                📍{lang === 'en' ? edu.city.en_name : edu.city.ar_name}, {lang === 'en' ? edu.country.en_name : edu.country.ar_name}
+                                🌍 {getName(edu.city, lang!) + "," + getName(edu.country, lang!)}
                               </span>
                             </p>
                           </div>
@@ -998,7 +1124,7 @@ if (
                                 {t("Study Period")}:
                               </span>
                               <span className="inline-flex items-center px-3 mx-3 py-1 rounded-full text-sm font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                🎓 {edu.from_year} - {edu.to_year}
+                                🎓 {lang === 'ar' ? toArabicNumbers(edu.from_year) : edu.from_year} - {lang === 'ar' ? toArabicNumbers(edu.to_year) : edu.to_year}
                               </span>
                             </p>
                           </div>
@@ -1015,7 +1141,7 @@ if (
                                 {t("Study type")}:
                               </span>
                               <span className="inline-flex items-center px-3 mx-3 py-1 rounded-full text-sm font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                {edu.edu_type ? t("Remotely") : t("Onsite")}
+                                {edu.edu_type === 'remote' ? t("Remote") : edu.edu_type === 'mixed' ? t("Mixed/Hybrid") : t("Onsite")}
                               </span>
                             </p>
                           </div>
@@ -1024,12 +1150,12 @@ if (
                         <span className="flex gap-3 self-end sm:self-start w-full sm:w-auto justify-end sm:justify-start">
                           <Button
                             btnContentClassname="hover:bg-red-50 rounded-lg transition-all duration-200 group/btn"
+                            onClick={() => { setEduId(edu.id!), setDeleteModal(true) }}
                             buttonContent={
                               <div className="p-3 items-center border border-red-200 hover:border-red-300 rounded-md w-full sm:w-auto text-center">
                                 <Trash2
                                   color="red"
                                   size={18}
-                                  onClick={() => deleteEdu(edu.id!)}
                                   className="group-hover/btn:scale-110 transition-transform mx-auto"
                                 />
                               </div>
@@ -1037,10 +1163,10 @@ if (
                           />
                           <Button
                             btnContentClassname="hover:bg-green-50 rounded-lg transition-all duration-200 group/btn"
+                            onClick={() => getEduById(edu.id!)}
                             buttonContent={
                               <div className="p-3 items-center border border-green-200 hover:border-green-300 rounded-md w-full sm:w-auto text-center">
                                 <Pen
-                                  onClick={() => getEduById(edu.id!)}
                                   color="green"
                                   size={18}
                                   className="group-hover/btn:scale-110 transition-transform mx-auto"
@@ -1068,59 +1194,57 @@ if (
             <div className="flex justify-end p-5">
               <X className="hover:text-red-500 text-sky-700" onClick={() => setShowPreview(!showPreview)} />
             </div>
-            <div className="py-5 max-h-150 overflow-y-auto hide-scrollbar rounded">
-              <Templates selectedTempId={tempId} resume={{ ...sampleResume, ...resumeData }} color={resumeColor} />
+            <div mirror-id="modal-preview-container" className="py-5 max-h-150 overflow-y-auto hide-scrollbar rounded flex justify-center">
+              <TemplatePreview selectedTempId={tempId} resume={{ ...sampleResume.resume, ...resumeData }} color={resumeColor} scale={0.7} />
             </div>
 
           </div>
         </div> : null}
 
-        <div
-          className={`col-span-12 fixed bottom-0 right-0 p-2 w-full border shadow-md transition-colors duration-300 ${isDark
-            ? "bg-gray-800 border-gray-700 shadow-black"
-            : "bg-white border-gray-200 shadow-md"
-            }`}
-        >
-          <div className="flex justify-center lg:justify-end">
-            <div className="flex lg:gap-5 gap-10 text-lg font-bold">
-              <Button
-                className={`rounded-md p-2 border transition-all duration-300 shadow-sm hover:shadow-md hover:bg-sky-100 ${isDark
-                  ? "text-white border-white shadow-white"
-                  : "text-sky-600 border-sky-200 shadow-sky-300"
-                  }`}
-                onClick={() => navigate(-1)}
-                btnTitle="Go Previous"
-                buttonContent={<div className="text-sm flex items-center justify-center w-20">    
-                {lang === "en" ? <ChevronLeft size={17} /> : <ChevronRight size={17} />}
-                <p className="text-sm">{t("Previous")}</p>
-                </div>}
-              />
+      </div>
+      <div
+        className={`fixed bottom-0 ${lang === 'ar' ? "left-0" : "right-0"} lg:w-[calc(100%-16.666%)] w-full p-2 shadow-md transition-colors duration-300 ${isDark ? "bg-gray-800 text-white" : "bg-white text-black"
+          }`}
+      >
+        <div className="lg:px-8">
 
-              <Button
-                onClick={() => setShowPreview(true)}
-                btnTitle="Show Preview"
-                className={`rounded-md p-2 border transition-all duration-300 shadow-sm hover:shadow-md hover:bg-sky-100 ${isDark
-                  ? "text-white border-white shadow-white"
-                  : "text-sky-600 border-sky-200 shadow-sky-300"
-                  }`}
-                buttonContent={<div className="flex items-center w-32 justify-center gap-1"><Eye /> <p className="text-sm">{t("Preview")}</p></div>}
-              />
+          <div className="flex justify-between  w-full">
+            <Button
+              className={`rounded-full p-4 bg-sky-500 text-white transition-all duration-300 border shadow-sm hover:shadow-md ${isDark ? "text-white border-white shadow-white" : "border-sky-200 text-sky-600"
+                }`}
+              onClick={() => navigate(-1)}
+              btnTitle="Go Previous"
+              buttonContent={
+                <div className={`text-sm flex items-center justify-center w-20`}>
+                  {lang === "ar" ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
+                  <p className="text-sm">{t("Previous")}</p>
+                </div>
+              }
+            />
 
-              <Button
-                onClick={handleNext}
-                btnTitle="Go Next"
-                className={`rounded-md p-2 transition-all border duration-300 shadow-sm hover:shadow-md hover:bg-sky-100 ${isDark
-                  ? "text-white border-white shadow-white"
-                  : "text-sky-600 border-sky-200 shadow-sky-300"
-                  }`}
-                buttonContent={<div className="text-sm flex items-center justify-center w-20">
-                <p className="text-sm">{t("Next")}</p>
-                {lang === "en" ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
-                </div>}
-              />
-            </div>
+            <Button
+              onClick={() => setShowPreview(true)}
+              btnTitle="Show Preview"
+              className={`rounded-full p-2 bg-sky-500 text-white transition-all duration-300 border shadow-sm hover:shadow-md  ${isDark ? "text-white border-white shadow-white" : "border-sky-200 text-sky-600"
+                }`}
+              buttonContent={<div className="flex items-center w-32 justify-center gap-1"><Eye /> <p className="text-sm">{t("Preview")}</p></div>}
+            />
+            <Button
+              onClick={handleNext}
+              btnTitle="Go Next"
+              className={`rounded-full p-4 bg-sky-500 text-white transition-all duration-300 border shadow-sm hover:shadow-md ${isDark ? "text-white border-white shadow-white" : "border-sky-200 text-sky-600"
+                }`}
+              buttonContent={
+                <div className={`text-sm flex items-center justify-center w-20`}>
+                  <p className="text-sm">{t("Next")}</p>
+                  {lang === "ar" ? <ChevronLeft size={17} /> : <ChevronRight size={17} />}
+                </div>
+              }
+            />
+
           </div>
         </div>
+
       </div>
     </div>
   );

@@ -11,6 +11,8 @@ import { setTokenValue } from "../../Redux/Slices/tokenSlice"
 import { AppDispatch } from "../../Redux/store"
 import { jwtDecode } from "jwt-decode"
 import { setFoundUser } from "../../Redux/Slices/userSlice"
+import { useTranslation } from "react-i18next"
+import { setCookie } from "../../Utils/cookies"
 
 const VerifyEmail = () => {
     const [otp, setOtp] = useState("")
@@ -25,7 +27,7 @@ const VerifyEmail = () => {
     const [resendCount, setResendCount] = useState(1)
     const initialTime = 10;
     const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
+    const {t} = useTranslation()
     const runTimer = (startFrom: number) => {
         clearInterval(timerRef.current!);
         setSecondsElapsed(startFrom);
@@ -62,7 +64,7 @@ const VerifyEmail = () => {
 
         return () => clearInterval(timer);
        }else{
-           navigate('/login')
+           navigate('/')
        }
     }, [])
     const formatTime = (totalSeconds: number) => {
@@ -94,8 +96,12 @@ const VerifyEmail = () => {
         e.preventDefault()
         try {
             const res = await axiosInst.get('/api/Auth/confirmEmail', { params: { Code: otp } })
+            
+
             if (res.data.message.messageType == MessageType.Success) {
+                const $tok = res.data.data.token
                 setIsSuccess(true)
+                setCookie("token" , $tok , 1)
                 dispatch(setTokenValue(res.data.data.token));
                 const decoded: any = jwtDecode(res.data.data.token);
                 const user: IUser = {
@@ -105,8 +111,8 @@ const VerifyEmail = () => {
                 };
                 dispatch(setFoundUser(user));
                 
-                setInterval(() => {
-                    navigate('/home')
+                setTimeout(() => {
+                      navigate('/')
                 }, 3000);
             } else {
                 setIsError(true)
@@ -136,8 +142,8 @@ const VerifyEmail = () => {
                     <div className="bg-white p-6 rounded-md shadow-md max-w-md w-full text-center animate__animated animate__fadeInDown" onClick={(e) => { e.stopPropagation() }}>
                         <div className="flex flex-col items-center gap-1">
                             <CheckCircle size={50} className="text-green-500" />
-                            <p className="text-lg font-semibold">Your account verified successfully</p>
-                            <p className="text-sm">now going to homepage ...</p>
+                            <p className="text-lg font-semibold">{t("Your account verified successfully")}</p>
+                            <p className="text-sm">{t("now going to homepage")} ...</p>
                         </div>
                     </div>
                 </div>
@@ -150,7 +156,7 @@ const VerifyEmail = () => {
                         <div className="flex justify-center">
                             <Check size={30} className="text-green-500" />
                         </div>
-                        <p> We sent a 6 digit one time password to your account <strong>{email}</strong>, please check your inbox.</p>
+                        <p> {t("We sent a 6 digit one time password to your account")} <strong>{email}</strong>, {t("please check your inbox.")}</p>
                     </div>
 
 
@@ -176,7 +182,7 @@ const VerifyEmail = () => {
                             htmlFor="email"
                             className="block text-sm font-medium text-gray-700 mb-2 flex justify-between"
                         >
-                            OTP (one time password)
+                            OTP {t("one time password")}
                             <div>
                                 {secondsElapsed === 0 ? (
                                     <Button
@@ -188,13 +194,13 @@ const VerifyEmail = () => {
                                         }}
                                         buttonContent={
                                             <div>
-                                                <p className="text-sky-500 hover:underline text-sm">Resend code</p>
+                                                <p className="text-sky-500 hover:underline text-sm">{t("Resend code")}</p>
                                             </div>
                                         }
                                     />
                                 ) : (
                                     <div className="justify-end flex mx-2 text-sky-500 items-center gap-2">
-                                        <p className="text-gray-500 text-xs">Resend code after</p>
+                                        <p className="text-gray-500 text-xs">{t("Resend code after")}</p>
                                         <p className="font-bold">{formatTime(secondsElapsed)}</p>
                                     </div>
                                 )}
@@ -215,16 +221,16 @@ const VerifyEmail = () => {
                         type="submit"
                         className="w-full bg-sky-600 text-white py-3 px-4 rounded-lg font-medium hover:from-blue-600 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transform hover:scale-[1.02] transition-all duration-200 shadow-lg hover:shadow-xl"
                     >
-                        Confirm
+                        {t("Confirm")}
                     </button>
                 </form><div className="mt-8 text-center">
                     <p className="text-sm text-gray-600">
-                        Have an account?
+                        {t("Have an account?")}
                         <a
                             href="/login"
                             className="text-sky-600 hover:text-sky-700 font-medium hover:underline transition-colors duration-200"
                         >
-                            Sign in here
+                            {t("signIn")}
                         </a>
                     </p>
                 </div>

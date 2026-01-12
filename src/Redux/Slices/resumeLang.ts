@@ -2,11 +2,11 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
 interface LangState {
-  resumeLang?: string ;
+  resumeLang?: string;
 }
 
 const initialState: LangState = {
-  resumeLang: '',
+  resumeLang: localStorage.getItem('resumeLang') || '',
 };
 
 const resumeLangSlice = createSlice({
