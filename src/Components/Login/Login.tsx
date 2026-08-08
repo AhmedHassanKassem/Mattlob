@@ -15,7 +15,9 @@ import { axiosInst } from "../../axios/axios";
 import { setTokenValue } from "../../Redux/Slices/tokenSlice";
 import { setFoundUser } from "../../Redux/Slices/userSlice";
 import Input from "../../Containers/Input";
-import { getCookie, setCookie } from "../../Utils/cookies";
+import { setCookie } from "../../Utils/cookies";
+import { getValidToken } from "../../Utils/auth";
+import { buildGoogleAuthUrl, buildLinkedInAuthUrl } from "../../Utils/oauth";
 import { useTranslation } from "react-i18next";
 import i18n from "../../i18n";
 
@@ -78,29 +80,13 @@ const Login = () => {
 
 
   const signInWithLinked = () => {
-    try {
-      const host = "https://mattlob.com"
-      const clientId = '864irqylqi4oka';
-      const redirectUri = host;
-      const scope = 'email profile openid';
-      const responseType = 'code';
-      const linkedInUrl = `https://www.linkedin.com/oauth/v2/authorization?response_type=${responseType}&client_id=${clientId}&redirect_uri=${redirectUri}&scope=${encodeURIComponent(scope)}&state=linkedin`;
-      window.location.href = linkedInUrl
-    } catch (error) {
-      console.log(error);
-    }
+    window.location.href = buildLinkedInAuthUrl();
   }
   const signInWithGoogle = () => {
-    const host = "https://mattlob.com"
-    const clientId = '967275738944-dmo8h43tpupar5aq6kjht57vmn6l951i.apps.googleusercontent.com';
-    const redirectUri = host;
-    const scope = 'email profile openid';
-    const responseType = 'code';
-    const googleAuthUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=${responseType}&scope=${encodeURIComponent(scope)}&access_type=offline&prompt=consent&state=google`;
-    window.location.href = googleAuthUrl;
+    window.location.href = buildGoogleAuthUrl();
   };
   useEffect(() => {
-    const token = getCookie("token");
+    const token = getValidToken();
     if (token) {
       navigate(`/home?lang=${i18n.language}`, { replace: true }); // ممنوع يرجع للوراء
     }

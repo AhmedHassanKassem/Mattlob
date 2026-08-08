@@ -40,7 +40,6 @@ const {t} = useTranslation()
     })
     if (res.status === 200) {
       setEngagedRoles(res.data.data.items)
-      console.log(res.data.data.items);
 
     }
   }

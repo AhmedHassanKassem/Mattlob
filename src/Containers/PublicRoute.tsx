@@ -1,9 +1,9 @@
 import { Navigate, useLocation } from "react-router";
 import { JSX } from "react";
-import { getCookie } from "../Utils/cookies";
+import { getValidToken } from "../Utils/auth";
 
 const PublicRoute = ({ children }: { children: JSX.Element }) => {
-  const token = getCookie("token");
+  const token = getValidToken();
   const location = useLocation();
 
   // 👈 السماح بصفحات الـ OAuth بدون توكن

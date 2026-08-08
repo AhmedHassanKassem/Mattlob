@@ -11,6 +11,7 @@ import Select from "../../Containers/Select"
 import { t } from "i18next"
 import { useSelector } from "react-redux"
 import { RootState } from "../../Redux/store"
+import { buildGoogleAuthUrl, buildLinkedInAuthUrl } from "../../Utils/oauth"
 
 const Register = () => {
   const navigate = useNavigate()
@@ -78,8 +79,6 @@ const Register = () => {
           .filter((msg: IMessageDetail | null) => msg !== null)  // ✅ Remove nulls
           .map((msg: IMessageDetail) => msg.message)
           .join('\n');
-         console.log(response);
-         
         if (allMessages) {
           response.data.message.messages.forEach((element : any) => {
            toast.error(element.message); 
@@ -89,11 +88,7 @@ const Register = () => {
           
       }
     } catch (error: any) {
-      console.log(error);
-      
       const message = error.response?.data?.message || t("Sign up failed. Please try again.");
-      console.log(error.response?.data);
-      
       toast.error(message);
     } finally {
       setLoading(false);
@@ -102,26 +97,10 @@ const Register = () => {
 
 
   const signInWithLinked = () => {
-    try {
-      const host = "https://mattlob.com"
-      const clientId = '864irqylqi4oka';
-      const redirectUri = host;
-      const scope = 'email profile openid';
-      const responseType = 'code';
-      const linkedInUrl = `https://www.linkedin.com/oauth/v2/authorization?response_type=${responseType}&client_id=${clientId}&redirect_uri=${redirectUri}&scope=${encodeURIComponent(scope)}&state=linkedin`;
-      window.location.href = linkedInUrl
-    } catch (error) {
-      console.log(error);
-    }
+    window.location.href = buildLinkedInAuthUrl();
   }
   const signInWithGoogle = () => {
-    const host = "https://mattlob.com"
-    const clientId = '967275738944-dmo8h43tpupar5aq6kjht57vmn6l951i.apps.googleusercontent.com';
-    const redirectUri = host;
-    const scope = 'email profile openid';
-    const responseType = 'code';
-    const googleAuthUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=${responseType}&scope=${encodeURIComponent(scope)}&access_type=offline&prompt=consent&state=google`;
-    window.location.href = googleAuthUrl;
+    window.location.href = buildGoogleAuthUrl();
   };
   useEffect(() => {
     getRoles()
