@@ -17,6 +17,7 @@ import { removeCookie } from "../../../Utils/cookies";
 import Select from "../../../Containers/Select";
 import MattlobSpinner from "../../../Containers/MattlobSpinners";
 
+import { jsonAuthHeaders } from '../../../Utils/authHeaders';
 const Skills = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -149,10 +150,7 @@ const Skills = () => {
       }
       else {
         const res = await axiosInst.post('api/CV_Users/AddUserDateToTemplate', mapResumeToICVData(), {
-          headers: {
-            'Content-Type': `application/json`,
-            'Authorization': `Bearer ${token}`
-          }
+          headers: jsonAuthHeaders(token)
         })
         if (res.status === 200) {
           navigate('/build-resume/pdf-download')

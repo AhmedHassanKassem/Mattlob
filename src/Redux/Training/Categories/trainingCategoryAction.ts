@@ -1,33 +1,22 @@
-import { Action } from "redux";
 import { axiosInst } from "../../../axios/axios";
-import { setTotalPagesNum } from "../../Slices/totalPages";
-import { RootState } from "../../store";
-import { ThunkAction } from "redux-thunk";
-
+import { jsonAuthHeaders } from "../../../Utils/authHeaders";
+import { AppThunk, createFetchThunk } from "../../Utils/createFetchThunk";
 
 export const SET_LOADING_CATEGORIES = 'SET_LOADING_CATEGORIES'
 export const GET_CATEGORIES = 'GET_CATEGORIES'
 
-
-export const getTrainingsCategoryAction = (pageNumber? : number , pageSize? : number , token? : string): ThunkAction<
-Promise<void>,
-RootState,
-unknown,
-Action 
-> => {
-return async (dispatch) => {
-  dispatch({type : SET_LOADING_CATEGORIES})
-  try {
-     const res = await axiosInst.get(`/api/Courses/GetListCat?pageNumber=${pageNumber}&pageSize=${pageSize}` , {headers :{
-         'Content-Type': `application/json`,
-         'Authorization': `Bearer ${token}`,
-     }});
-       dispatch({ type: GET_CATEGORIES, payload: res.data.data.items});
-       dispatch(setTotalPagesNum(res.data.data.pageCount))
-      dispatch({ type: GET_CATEGORIES, payload: res.data.data.items});
-    
-  } catch (err) {
-    console.error(err);
-  }
-};
-};
+export const getTrainingsCategoryAction = (
+  pageNumber?: number,
+  pageSize?: number,
+  token?: string
+): AppThunk =>
+  createFetchThunk({
+    loadingType: SET_LOADING_CATEGORIES,
+    successType: GET_CATEGORIES,
+    request: () =>
+      axiosInst.get(`/api/Courses/GetListCat?pageNumber=${pageNumber}&pageSize=${pageSize}`, {
+        headers: jsonAuthHeaders(token),
+      }),
+    getPayload: (res) => res.data.data.items,
+    getTotalPages: (res) => res.data.data.pageCount,
+  });

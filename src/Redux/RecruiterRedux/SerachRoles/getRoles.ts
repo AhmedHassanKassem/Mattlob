@@ -1,29 +1,15 @@
-import { ThunkAction } from "redux-thunk";
-import { RootState } from "../../store";
-import { Action } from "redux";
 import { axiosInst } from "../../../axios/axios";
-import { setTotalPagesNum } from "../../Slices/totalPages";
-
+import { AppThunk, createFetchThunk } from "../../Utils/createFetchThunk";
 
 export const SET_LOADING_DATA = 'SET_LOADING_DATA'
 export const GET_ROLES = 'GET_ROLES'
 
-
-export const getRoles = (pageNumber? : number , pageSize? : number ): ThunkAction<
-Promise<void>,
-RootState,
-unknown,
-Action 
-> => {
-return async (dispatch) => {
-  dispatch({type : SET_LOADING_DATA})
-  try {
-    const res = await axiosInst.get(`/api/Job/GetList?pageNumber=${pageNumber}&pageSize=${pageSize}`);
-      dispatch({ type: GET_ROLES, payload: res.data.data.items});
-      dispatch(setTotalPagesNum(res.data.data.pageCount))
-      
-  } catch (err) {
-    console.error(err);
-  }
-};
-};
+export const getRoles = (pageNumber?: number, pageSize?: number): AppThunk =>
+  createFetchThunk({
+    loadingType: SET_LOADING_DATA,
+    successType: GET_ROLES,
+    request: () =>
+      axiosInst.get(`/api/Job/GetList?pageNumber=${pageNumber}&pageSize=${pageSize}`),
+    getPayload: (res) => res.data.data.items,
+    getTotalPages: (res) => res.data.data.pageCount,
+  });

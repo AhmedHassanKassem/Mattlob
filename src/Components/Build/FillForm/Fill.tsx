@@ -18,6 +18,7 @@ import { removeCookie } from "../../../Utils/cookies"
 import DatePicker from "../../../Containers/DatePicker"
 import MattlobSpinner from "../../../Containers/MattlobSpinners"
 import TemplatePreview, { sampleResume } from "../ChooseTemplate/TemplatePreview"
+import { jsonAuthHeaders } from '../../../Utils/authHeaders';
 const Fill = () => {
   const navigate = useNavigate()
   const [tempId, setTempId] = useState(0)
@@ -333,10 +334,7 @@ const Fill = () => {
     setLoading(true)
     const token = localStorage.getItem("token")
     const res = await axiosInst.post('api/CV_Users/AddUserDateToTemplate', mapResumeToICVData(), {
-      headers: {
-        'Content-Type': `application/json`,
-        'Authorization': `Bearer ${token}`
-      }
+      headers: jsonAuthHeaders(token)
     })
 
     if (res.status === 200) {

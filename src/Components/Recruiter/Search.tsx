@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
@@ -13,12 +13,13 @@ import { BeatLoader, ClipLoader } from "react-spinners";
 import { useTranslation } from "react-i18next";
 import Select from "../../Containers/Select";
 
+import Pagination from '../../containers/Pagination';
+import { jsonAuthHeaders } from '../../Utils/authHeaders';
 const SearchRoles = () => {
   const [searchKeyword, setSearchKeyword] = useState('');
   const [selectedCity, setSelectedCity] = useState('');
   const [pageNum, setPageNum] = useState(1);
   const pageSize = 5
-  const [pageNumbers, setPageNumbers] = useState<any>([]);
   const [engagedRoles, setEngagedRoles] = useState<IJobData[]>([]);
   const [jobId, setJobId] = useState('');
   const [loadingEngage, setLoadingEngage] = useState<number | null>(null);
@@ -33,10 +34,7 @@ const {t} = useTranslation()
 
   const getEngagedRoles = async () => {
     const res = await axiosInst.get('/api/Job/GetAllEngagedJobs', {
-      headers: {
-        'Content-Type': `application/json`,
-        'Authorization': `Bearer ${token}`
-      }
+      headers: jsonAuthHeaders(token)
     })
     if (res.status === 200) {
       setEngagedRoles(res.data.data.items)
@@ -50,9 +48,7 @@ const {t} = useTranslation()
   }, [dispatch, pageNum])
 
   const navigate = useNavigate()
-  const range = (start: number, end: number): number[] => {
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
-  };
+
 
   const getJobSections = async()=>{
    const res = await axiosInst.get('/api/Common/GetAllJobSections')
@@ -110,45 +106,7 @@ const {t} = useTranslation()
 
     }
   };
-  const getPageNumbers = (
-    pageNum: number,
-    totalPages: number
-  ): (number | string)[] => {
-    let nums: (number | string)[] = [];
 
-    if (totalPages <= 5) {
-      nums = Array.from({ length: totalPages }, (_, index) => index + 1);
-    } else {
-      nums.push(1);
-
-      if (pageNum > 3) {
-        nums.push("...");
-      }
-
-      if (pageNum >= totalPages - 2) {
-        nums.push(...range(Math.max(totalPages - 3, 2), totalPages - 1));
-      } else {
-        nums.push(
-          ...range(
-            Math.max(pageNum - 1, 2),
-            Math.min(pageNum + 1, totalPages - 1)
-          )
-        );
-      }
-
-      if (pageNum < totalPages - 2) {
-        nums.push("...");
-      }
-
-      nums.push(totalPages);
-    }
-
-    return nums;
-  };
-  useEffect(() => {
-    const updatedPageNumbers = getPageNumbers(pageNum!, totalPages);
-    setPageNumbers(updatedPageNumbers);
-  }, [pageNum, totalPages]);
   return (
     <div className="min-h-screen bg-white border rounded-xl border-gray-200 items-center">
       <div className="bg-white grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 items-center gap-4 mb-4 px-4 md:px-10 py-4 rounded-xl shadow-sm">
@@ -212,12 +170,9 @@ const {t} = useTranslation()
           <button className="w-full md:flex-1 bg-sky-600 text-white px-4 py-2 rounded-md hover:bg-sky-700 transition-colors font-medium">
             Search
           </button>
-   
+
         </div>
       </div>
-
-
-
 
       {/* Results Summary */}
       <div className="px-6 pt-10">
@@ -338,62 +293,12 @@ const {t} = useTranslation()
             <div className="flex  justify-between items-center gap-4 p-5 bg-white  rounded-b-lg">
 
 
-              <div className="flex items-center">
-
-                <button
-                  className={`flex items-center justify-center h-10 w-10 rounded-lg mr-2 transition-colors duration-200 ${pageNum > 1
-                    ? "text-gray-600 hover:bg-sky-50 hover:text-sky-600 border border-gray-200"
-                    : "text-gray-300 cursor-not-allowed border border-gray-100"
-                    }`}
-                  onClick={() => pageNum > 1 && setPageNum(pageNum - 1)}
-                  disabled={pageNum === 1}
-                  aria-label="Previous page"
-                >
-                  {lang === "en" ?  <ChevronLeft className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
-                </button>
-
-                <div className="flex items-center space-x-1">
-                  {pageNumbers.map((pageNo: string, index: number) => (
-                    <button
-                      key={index}
-                      className={`flex items-center justify-center h-10 w-10 rounded-lg mx-1 transition-all duration-200 ${Number(pageNo) === pageNum
-                        ? "bg-sky-600 text-white font-medium shadow-sm"
-                        : pageNo === "..."
-                          ? "text-gray-400 cursor-default"
-                          : "text-gray-700 hover:bg-sky-50 hover:text-sky-600 border border-gray-200"
-                        }`}
-                      onClick={() => {
-                        if (pageNo !== "...") {
-                          setPageNum(Number(pageNo));
-                          localStorage.setItem("page", pageNo.toString());
-                        }
-                      }}
-                      disabled={pageNo === "..."}
-                    >
-                      <span dir="rtl">
-                        {typeof pageNo === "string"
-                          ? pageNo.toLocaleString()
-                          : pageNo}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-
-
-                <button
-                  className={`flex items-center justify-center h-10 w-10 rounded-lg ml-2 transition-colors duration-200 ${pageNum < totalPages
-                    ? "text-gray-600 hover:bg-sky-50 hover:text-sky-600 border border-gray-200"
-                    : "text-gray-300 cursor-not-allowed border border-gray-100"
-                    }`}
-                  onClick={() =>
-                    pageNum < totalPages && setPageNum(pageNum + 1)
-                  }
-                  disabled={pageNum === totalPages}
-                  aria-label="Next page"
-                >
-                  {lang === "en" ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
-                </button>
-              </div>
+              <Pagination
+                pageNum={pageNum}
+                totalPages={totalPages}
+                setPageNum={setPageNum}
+                lang={lang}
+              />
             </div>
           </div>
         </div>

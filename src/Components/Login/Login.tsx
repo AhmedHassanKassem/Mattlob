@@ -20,6 +20,9 @@ import { useTranslation } from "react-i18next";
 import i18n from "../../i18n";
 
 
+import SocialAuthPanel from '../../containers/SocialAuthPanel';
+import AuthHeroPanel from '../../containers/AuthHeroPanel';
+
 const Login = () => {
   const navigate = useNavigate()
   const dispatch: AppDispatch = useDispatch()
@@ -77,28 +80,6 @@ const Login = () => {
   };
 
 
-  const signInWithLinked = () => {
-    try {
-      const host = "https://mattlob.com"
-      const clientId = '864irqylqi4oka';
-      const redirectUri = host;
-      const scope = 'email profile openid';
-      const responseType = 'code';
-      const linkedInUrl = `https://www.linkedin.com/oauth/v2/authorization?response_type=${responseType}&client_id=${clientId}&redirect_uri=${redirectUri}&scope=${encodeURIComponent(scope)}&state=linkedin`;
-      window.location.href = linkedInUrl
-    } catch (error) {
-      console.log(error);
-    }
-  }
-  const signInWithGoogle = () => {
-    const host = "https://mattlob.com"
-    const clientId = '967275738944-dmo8h43tpupar5aq6kjht57vmn6l951i.apps.googleusercontent.com';
-    const redirectUri = host;
-    const scope = 'email profile openid';
-    const responseType = 'code';
-    const googleAuthUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=${responseType}&scope=${encodeURIComponent(scope)}&access_type=offline&prompt=consent&state=google`;
-    window.location.href = googleAuthUrl;
-  };
   useEffect(() => {
     const token = getCookie("token");
     if (token) {
@@ -185,121 +166,17 @@ const Login = () => {
                     {loading ? <div><ScaleLoader width={3} height={20} color="white" /></div> : t("signIn")}
                   </button>
                 </form>
-
-                <div className="text-center mt-3">
-                  <span className="text-gray-700 text-sm">{t("Dont have an account?")}  </span>
-                  <a href="/register" className="text-sky-500 font-medium hover:underline">
-                    {t("signUp")}
-                  </a>
-                  <div className="text-xs mt-5">
-                    <div className="flex items-center justify-center gap-4 my-6">
-                      <div className="flex-grow border-b border-gray-300"></div>
-                      <p className="px-2 text-sm text-gray-600 bg-white">{t("Or login with")}</p>
-                      <div className="flex-grow border-b border-gray-300"></div>
-                    </div>
-                    <div className="flex gap-7 justify-center mt-2">
-                      <span className="fab fa-linkedin fa-3x text-sky-700 transform hover:scale-110 duration-700 cursor-pointer" onClick={signInWithLinked}></span>
-                      <svg
-                        className="transform hover:scale-110 duration-700 cursor-pointer"
-                        onClick={signInWithGoogle}
-                        width="35"
-                        height="35"
-                        viewBox="0 0 48 48"
-                      >
-                        <path
-                          fill="#4285F4"
-                          d="M45.12 24.5c0-1.56-.14-3.06-.4-4.5H24v8.51h11.84c-.51 2.75-2.06 5.08-4.39 6.64v5.52h7.11c4.16-3.83 6.56-9.47 6.56-16.17z"
-                        />
-                        <path
-                          fill="#34A853"
-                          d="M24 46c5.94 0 10.92-1.97 14.56-5.33l-7.11-5.52c-1.97 1.32-4.49 2.1-7.45 2.1-5.73 0-10.58-3.87-12.31-9.07H4.34v5.7C7.96 41.07 15.4 46 24 46z"
-                        />
-                        <path
-                          fill="#FBBC05"
-                          d="M11.69 28.18C11.25 26.86 11 25.45 11 24s.25-2.86.69-4.18v-5.7H4.34C2.85 17.09 2 20.45 2 24c0 3.55.85 6.91 2.34 9.88l7.35-5.7z"
-                        />
-                        <path
-                          fill="#EA4335"
-                          d="M24 10.75c3.23 0 6.13 1.11 8.41 3.29l6.31-6.31C34.91 4.18 29.93 2 24 2 15.4 2 7.96 6.93 4.34 14.12l7.35 5.7c1.73-5.2 6.58-9.07 12.31-9.07z"
-                        />
-                      </svg>
-
-
-                    </div>
-                  </div>
-                </div>
+                <SocialAuthPanel
+                  promptText="Dont have an account?"
+                  linkHref="/register"
+                  linkLabel="signUp"
+                  dividerText="Or login with"
+                />
               </div>
             </div>
           </div>
         </div>
-        <div className="lg:col-span-6 col-span-12 lg:block hidden lg:min-h-screen h-full bg-sky-700">
-
-          <div className="flex justify-center w-full items-center mt-5">
-            <img src="../../logoNameWhite.png" alt="" width={60} />
-            <img src="../../logoWhite.png" alt="" width={60} />
-          </div>
-          <div className="flex items-center justify-between items-center p-8 mt-20">
-            {/* Logo Section */}
-
-
-            {/* Main Content */}
-            <div className="text-white space-y-6 lg:space-y-6 ">
-              <h1 className="text-3xl lg:text-5xl font-bold leading-tight">
-                {t("Find Your Dream Job Today")}
-              </h1>
-              <p className="text-lg lg:text-xl text-sky-100 leading-relaxed">
-                {t("Connect with top employers and discover opportunities that match your skills and aspirations")}
-              </p>
-
-              {/* Features */}
-              <div className="space-y-4 mt-8">
-                <div className="flex items-start gap-3">
-                  <div className="bg-white/20 rounded-full p-2 mt-1">
-                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-lg">{t("Thousands of Jobs")}</h3>
-                    <p className="text-sky-100 text-sm">{t("Browse opportunities from leading companies")}</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <div className="bg-white/20 rounded-full p-2 mt-1">
-                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-lg">{t("Easy Application")}</h3>
-                    <p className="text-sky-100 text-sm">{t("Apply with one click using your profile")}</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <div className="bg-white/20 rounded-full p-2 mt-1">
-                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-lg">{t("Career Growth")}</h3>
-                    <p className="text-sky-100 text-sm">{t("Build your career with professional guidance")}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-
-          </div>
-          <div className=" text-xs  mt-40 text-end px-3">
-            <div className="text-white">
-              All rights reserved to Mattlob 2025
-            </div>
-          </div>
-
-        </div>
+        <AuthHeroPanel />
 
       </div>
     </div>

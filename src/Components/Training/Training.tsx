@@ -9,6 +9,7 @@ import { AppDispatch, RootState } from '../../Redux/store';
 import { getAllTrainingsAction } from '../../Redux/Training/getAllTrainingsAction';
 import MattlobSpinner from '../../Containers/MattlobSpinners';
 
+import { jsonAuthHeaders } from '../../Utils/authHeaders';
 const CoursesPage = () => {
 
 
@@ -50,10 +51,7 @@ const CoursesPage = () => {
   const getAllCats = async () => {
     try {
       const res = await axiosInst.get("/api/Courses/GetAllCat", {
-        headers: {
-          'Content-Type': `application/json`,
-          'Authorization': `Bearer ${token}`,
-        }
+        headers: jsonAuthHeaders(token)
       })
       if (res.status === 200) {
         setCats(res.data.data)
@@ -90,11 +88,11 @@ const CoursesPage = () => {
       })
 
       console.log(res);
-      
+
     }
     trys()
   }, [])
-  
+
   return (
     <div className="min-h-screen">
       {/* Loading Overlay */}

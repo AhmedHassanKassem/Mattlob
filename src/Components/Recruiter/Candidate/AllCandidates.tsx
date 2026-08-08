@@ -10,6 +10,7 @@ import { ICandidate } from '../../../Interfaces/interface';
 
 
 
+import { jsonAuthHeaders } from '../../../Utils/authHeaders';
 const AllCandidates = () => {
   const user = useSelector((state: RootState) => state.user.localStorageUser)
   const lang = useSelector((state: RootState) => state.lang.lang)
@@ -35,10 +36,7 @@ const AllCandidates = () => {
   const getAllCandidateRoles = async () => {
     try {
       const res = await axiosInst.get(`/api/Candidate/GetAll`, {
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
-        }
+        headers: jsonAuthHeaders(token)
       })
       if (res.status === 200) {
         setCandidates(res.data.data)

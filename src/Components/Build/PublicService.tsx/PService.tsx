@@ -15,6 +15,8 @@ import { toast } from "react-toastify"
 import DeleteModal from "../../../Containers/DeleteModal"
 
 
+import { getName, toArabicNumbers } from '../../../Utils/localize';
+import { jsonAuthHeaders } from '../../../Utils/authHeaders';
 interface PServiceProps {
   resumeData: IResume;
   setResumeData: React.Dispatch<React.SetStateAction<IResume>>;
@@ -33,9 +35,6 @@ const PService = ({ resumeData, setResumeData }: PServiceProps) => {
   const workMonth = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
   const workYears = Array.from({ length: 2025 - 1990 + 1 }, (_, i) => 1990 + i);
   const [errors, setErrors] = useState<Partial<Record<keyof IVolunteer, string>>>({});
-  const getName = (obj: any, lang: string) => {
-    return obj?.[`${lang}_name`] || obj?.en_name || obj?.ar_name || '';
-  };
 
   const [pub, setPub] = useState<IVolunteer>({
     role: '',
@@ -111,10 +110,7 @@ const PService = ({ resumeData, setResumeData }: PServiceProps) => {
   };
   const getCountries = async () => {
     await axiosInst.get('/api/Common/GetAllCountries', {
-      headers: {
-        'Content-Type': `application/json`,
-        'Authorization': `Bearer ${token}`
-      }
+      headers: jsonAuthHeaders(token)
     }).then((res) => {
       setCountries(res.data.data)
     })
@@ -205,10 +201,7 @@ const PService = ({ resumeData, setResumeData }: PServiceProps) => {
           const updatedResume = { ...prev, public_service: finalUpdatedPub };
 
           axiosInst.post('api/CV_Users/AddUserDateToTemplate', mapResumeToICVData({ public_service: finalUpdatedPub }), {
-            headers: {
-              'Content-Type': `application/json`,
-              'Authorization': `Bearer ${token}`
-            }
+            headers: jsonAuthHeaders(token)
           }).then(res => {
             if (res.status === 200) {
               pubId > 0 ? toast.success(t("Public Service updated successfully")) : toast.success(t("Public Service added successfully"))
@@ -281,26 +274,6 @@ const PService = ({ resumeData, setResumeData }: PServiceProps) => {
     if (myTempId)
       setTempId(myTempId)
   }, []);
-
-  const toArabicNumbers = (input: string | number) => {
-    const enToArMap: Record<string, string> = {
-      "0": "٠",
-      "1": "١",
-      "2": "٢",
-      "3": "٣",
-      "4": "٤",
-      "5": "٥",
-      "6": "٦",
-      "7": "٧",
-      "8": "٨",
-      "9": "٩"
-    };
-
-    return input
-      .toString()
-      .replace(/[0-9]/g, (d) => enToArMap[d]);
-  };
-
 
   return (
     <>

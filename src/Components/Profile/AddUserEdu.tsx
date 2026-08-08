@@ -12,6 +12,8 @@ import { Edit, Trash2, PlusCircle } from "lucide-react";
 import { ClipLoader } from "react-spinners";
 import Button from "../../Containers/Button";
 
+import { getName } from '../../Utils/localize';
+import { jsonAuthHeaders } from '../../Utils/authHeaders';
 const years = Array.from({ length: 2030 - 1960 + 1 }, (_, i) => (2030 - i).toString());
 
 export interface EditProps {
@@ -51,9 +53,6 @@ const AddUserEdu: FC<EditProps> = ({ token, education }) => {
 
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
 
-  const getName = (obj: any, lang: string) => {
-    return obj?.[`${lang}_name`] || obj?.en_name || obj?.ar_name || "";
-  };
 
   const formatDate = (dateString?: string) => {
     if (!dateString) return null;
@@ -233,10 +232,7 @@ const AddUserEdu: FC<EditProps> = ({ token, education }) => {
       const method = eduId > 0 ? "put" : "post";
 
       const res = await axiosInst[method](endpoint, dataToSend, {
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: jsonAuthHeaders(token),
       });
 
       if (res.status === 200) {
