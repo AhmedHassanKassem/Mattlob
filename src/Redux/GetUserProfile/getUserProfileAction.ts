@@ -3,9 +3,11 @@ import { RootState } from "../store";
 import { axiosInst } from "../../axios/axios";
 import { ThunkAction } from "redux-thunk";
 import { IProfile } from "../../Interfaces/interface";
+import { getErrorMessage, logError } from "../../Utils/errors";
 
 export const SET_LOADING_PROFILE = 'SET_LOADING_PROFILE'
 export const GET_PROFILE = 'GET_PROFILE'
+export const GET_PROFILE_FAILED = 'GET_PROFILE_FAILED'
 
 
 export const getUserProfileAction = (token : string): ThunkAction<
@@ -24,7 +26,8 @@ return async (dispatch) => {
       dispatch({ type: GET_PROFILE, payload: res.data});
     
   } catch (err) {
-    console.error(err);
+    logError('getUserProfileAction', err);
+    dispatch({ type: GET_PROFILE_FAILED, payload: getErrorMessage(err, 'Failed to load profile') });
   }
 };
 };

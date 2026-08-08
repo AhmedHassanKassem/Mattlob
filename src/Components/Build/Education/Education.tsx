@@ -18,6 +18,7 @@ import { BounceLoader } from "react-spinners"
 import { removeCookie } from "../../../Utils/cookies"
 import MattlobSpinner from "../../../Containers/MattlobSpinners"
 import DeleteModal from "../../../Containers/DeleteModal"
+import { getErrorMessage, logError, safeJsonParse } from "../../../Utils/errors"
 
 const Education = () => {
   const navigate = useNavigate()
@@ -323,7 +324,8 @@ const Education = () => {
 
       }
     } catch (error) {
-      console.error("Error in add Education:", error);
+      logError('Education.addEducation', error);
+      toast.error(getErrorMessage(error, t("Failed to save education")));
     } finally {
       setLoading(false)
     }
@@ -403,11 +405,12 @@ const Education = () => {
     setEduId(0)
   };
   useEffect(() => {
-    const myTempId = JSON.parse(localStorage.getItem('tempId') || '0');
-    const storedResume = JSON.parse(localStorage.getItem('resumeData')!)
+    const myTempId = safeJsonParse<number>(localStorage.getItem('tempId'), 0, 'Education.tempId');
+    const storedResume = safeJsonParse<IResume | null>(localStorage.getItem('resumeData'), null, 'Education.resumeData')
     if (myTempId)
       setTempId(myTempId);
-    setResumeData(storedResume)
+    if (storedResume)
+      setResumeData(storedResume)
   }, []);
   const handleNext = async () => {
     setLoading(true)
@@ -427,12 +430,11 @@ const Education = () => {
         }
       }
     } catch (error) {
-      console.log(error);
-
+      logError('Education.handleNext', error);
+      toast.error(getErrorMessage(error, t("Failed to save education")));
+    } finally {
+      setLoading(false)
     }
-
-
-
   };
 
   const handleLogout = () => {
@@ -480,7 +482,8 @@ const Education = () => {
         }
       }
     } catch (error) {
-      console.error("error getting edu data", error);
+      logError('Education.getAllUnivsOrInstituteByType', error);
+      toast.error(getErrorMessage(error, t("Failed to load education data")));
       if (levelId === 1) {
         setUniveristies([]);
       } else {
@@ -547,14 +550,19 @@ const Education = () => {
 
 
   const getCountries = async () => {
-    await axiosInst.get('/api/Common/GetAllCountries', {
-      headers: {
-        'Content-Type': `application/json`,
-        'Authorization': `Bearer ${token}`
-      }
-    }).then((res) => {
-      setCountries(res.data.data)
-    })
+    try {
+      const res = await axiosInst.get('/api/Common/GetAllCountries', {
+        headers: {
+          'Content-Type': `application/json`,
+          'Authorization': `Bearer ${token}`
+        }
+      })
+      setCountries(res.data.data || [])
+    } catch (err) {
+      logError('Education.getCountries', err)
+      setCountries([])
+      toast.error(getErrorMessage(err, t("Failed to load countries")))
+    }
   }
 
   const getGoverns = async (counId: number) => {
@@ -562,7 +570,7 @@ const Education = () => {
       const res = await axiosInst.get(`/api/Common/GetAllGovernmentByCountryId?countryId=${counId}`);
       setGoverns(res.data.data || []);
     } catch (err) {
-      console.error("Failed to load governments", err);
+      logError('Education.getGoverns', err);
       setGoverns([]);
     }
   };

@@ -1,4 +1,4 @@
-import { GET_CATEGORIES, SET_LOADING_CATEGORIES } from "./trainingCategoryAction";
+import { GET_CATEGORIES, GET_CATEGORIES_FAILED, SET_LOADING_CATEGORIES } from "./trainingCategoryAction";
 
 
 
@@ -7,6 +7,7 @@ import { GET_CATEGORIES, SET_LOADING_CATEGORIES } from "./trainingCategoryAction
 const initialState = {
   categories:[],
   loading : true,
+  error : null as string | null,
 };
 
 export const getTrainingsCategoryReducer = (state = initialState , action : {type : any , payload : any})=>{
@@ -15,13 +16,22 @@ export const getTrainingsCategoryReducer = (state = initialState , action : {typ
     return{
      ...state,
      categories : action.payload,
-     loading : false
+     loading : false,
+     error : null
     }
 
     case SET_LOADING_CATEGORIES : 
     return {
         ...state,
-        loading : true
+        loading : true,
+        error : null
+    }
+
+    case GET_CATEGORIES_FAILED : 
+    return {
+        ...state,
+        loading : false,
+        error : action.payload
     }
      default:
       return state;

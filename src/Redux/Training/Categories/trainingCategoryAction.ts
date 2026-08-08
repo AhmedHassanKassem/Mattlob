@@ -3,10 +3,12 @@ import { axiosInst } from "../../../axios/axios";
 import { setTotalPagesNum } from "../../Slices/totalPages";
 import { RootState } from "../../store";
 import { ThunkAction } from "redux-thunk";
+import { getErrorMessage, logError } from "../../../Utils/errors";
 
 
 export const SET_LOADING_CATEGORIES = 'SET_LOADING_CATEGORIES'
 export const GET_CATEGORIES = 'GET_CATEGORIES'
+export const GET_CATEGORIES_FAILED = 'GET_CATEGORIES_FAILED'
 
 
 export const getTrainingsCategoryAction = (pageNumber? : number , pageSize? : number , token? : string): ThunkAction<
@@ -27,7 +29,8 @@ return async (dispatch) => {
       dispatch({ type: GET_CATEGORIES, payload: res.data.data.items});
     
   } catch (err) {
-    console.error(err);
+    logError('getTrainingsCategoryAction', err);
+    dispatch({ type: GET_CATEGORIES_FAILED, payload: getErrorMessage(err, 'Failed to load categories') });
   }
 };
 };

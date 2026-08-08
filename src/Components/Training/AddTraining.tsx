@@ -12,6 +12,7 @@ import { getTrainingsAction } from "../../Redux/Training/trainingAction"
 import { Link } from "react-router-dom"
 import { BounceLoader } from "react-spinners"
 import Select from "../../Containers/Select"
+import { getErrorMessage, logError } from "../../Utils/errors"
 
 const AddTraining = () => {
     const { t } = useTranslation()
@@ -89,8 +90,8 @@ const AddTraining = () => {
             reader.readAsDataURL(file);
             toast.success(t("Image uploaded successfully"))
         } catch (error) {
-            console.log(error);
-
+            logError('AddTraining.uploadImage', error);
+            toast.error(getErrorMessage(error, t("Failed to upload the image")));
         }
 
     };
@@ -248,7 +249,8 @@ const AddTraining = () => {
             setImageId(0)
             dispatch(getTrainingsAction(pageNum, pageSize))
         } catch (error) {
-            console.error("Error while submitting job:", error);
+            logError('AddTraining.submitTraining', error);
+            toast.error(getErrorMessage(error, t("Failed to save the training")));
         }
     }
     const range = (start: number, end: number): number[] => {
@@ -331,7 +333,9 @@ const AddTraining = () => {
                 setCats(res.data.data)
             }
         } catch (error) {
-            console.log(error);
+            logError('AddTraining.getAllCats', error);
+            setCats([])
+            toast.error(getErrorMessage(error, t("Failed to load categories")));
         }
     }
     useEffect(() => {

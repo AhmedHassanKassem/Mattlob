@@ -16,6 +16,7 @@ import { useTranslation } from "react-i18next";
 import { removeCookie } from "../../../Utils/cookies";
 import Select from "../../../Containers/Select";
 import MattlobSpinner from "../../../Containers/MattlobSpinners";
+import { getErrorMessage, logError, safeJsonParse } from "../../../Utils/errors";
 
 const Skills = () => {
   const { t } = useTranslation()
@@ -123,12 +124,14 @@ const Skills = () => {
   };
 
   useEffect(() => {
-    const myTempId = JSON.parse(localStorage.getItem('tempId') || '0');
-    const storedResume = JSON.parse(localStorage.getItem('resumeData')!)
-    setSkills(storedResume.skills)
+    const myTempId = safeJsonParse<number>(localStorage.getItem('tempId'), 0, 'Skills.tempId');
+    const storedResume = safeJsonParse<IResume | null>(localStorage.getItem('resumeData'), null, 'Skills.resumeData')
     if (myTempId)
       setTempId(myTempId);
-    setResumeData(storedResume)
+    if (storedResume) {
+      setSkills(storedResume.skills ?? [])
+      setResumeData(storedResume)
+    }
   }, []);
 
   const handleNext = async () => {
@@ -160,8 +163,8 @@ const Skills = () => {
         }
       }
     } catch (error) {
-      console.log(error);
-
+      logError('Skills.handleNext', error);
+      toast.error(getErrorMessage(error, t("Failed to save your skills")));
     } finally {
       setLoading(false)
     }
@@ -321,7 +324,8 @@ const Skills = () => {
       }
 
     } catch (error) {
-      console.error("Failed to add language:", error);
+      logError('Skills.addLanguage', error);
+      toast.error(getErrorMessage(error, t("Failed to add language")));
     }
   };
 

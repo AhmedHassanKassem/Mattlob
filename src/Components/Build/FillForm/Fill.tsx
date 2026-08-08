@@ -18,6 +18,7 @@ import { removeCookie } from "../../../Utils/cookies"
 import DatePicker from "../../../Containers/DatePicker"
 import MattlobSpinner from "../../../Containers/MattlobSpinners"
 import TemplatePreview, { sampleResume } from "../ChooseTemplate/TemplatePreview"
+import { getErrorMessage, logError, safeJsonParse } from "../../../Utils/errors"
 const Fill = () => {
   const navigate = useNavigate()
   const [tempId, setTempId] = useState(0)
@@ -134,8 +135,9 @@ const Fill = () => {
       const res = await axiosInst.get('/api/Common/GetAllCountries');
       setCountries(res.data.data || []);
     } catch (err) {
-      console.error("Failed to load countries", err);
+      logError('Fill.getCountries', err);
       setCountries([]);
+      toast.error(getErrorMessage(err, t("Failed to load countries")));
     }
   };
 
@@ -146,7 +148,7 @@ const Fill = () => {
       setGoverns(data);
       return data;
     } catch (err) {
-      console.error("Failed to load governments", err);
+      logError('Fill.getGoverns', err);
       setGoverns([]);
       return [];
     }
@@ -158,7 +160,7 @@ const Fill = () => {
       setProvinces(data);
       return data;
     } catch (err) {
-      console.error("Failed to load provinces", err);
+      logError('Fill.getProvinces', err);
       setProvinces([]);
       return [];
     }
@@ -170,7 +172,7 @@ const Fill = () => {
       setVillages(data);
       return data;
     } catch (err) {
-      console.error("Failed to load villages", err);
+      logError('Fill.getVillages', err);
       setVillages([]);
       return [];
     }
@@ -198,8 +200,7 @@ const Fill = () => {
   };
 
   useEffect(() => {
-    const storedDataStr = localStorage.getItem("resumeData");
-    const storedData: IResume | null = storedDataStr ? JSON.parse(storedDataStr) : null;
+    const storedData = safeJsonParse<IResume | null>(localStorage.getItem("resumeData"), null, 'Fill.resumeData');
 
     if (storedData) {
       // If country is missing ID but has name, find it in countries list
@@ -216,7 +217,7 @@ const Fill = () => {
 
       const countryId = storedData.country?.id;
       if (countryId) {
-        getGoverns(countryId).then((govs) => {
+        void getGoverns(countryId).then((govs) => {
           if (!storedData.city?.id && storedData.city?.en_name) {
             const cityMatch = govs.find((g: any) =>
               g.en_name?.toLowerCase().includes(storedData.city?.en_name?.toLowerCase()!) ||
@@ -227,7 +228,7 @@ const Fill = () => {
               handleChangeCity("city", cityMatch.id!);
 
               // Nest next levels
-              getProvinces(cityMatch.id!).then((provs) => {
+              void getProvinces(cityMatch.id!).then((provs) => {
                 if (!storedData.province?.id && storedData.province?.en_name) {
                   const provMatch = provs.find((p: any) => p.en_name?.toLowerCase().includes(storedData.province?.en_name?.toLowerCase()!));
                   if (provMatch) {
@@ -255,8 +256,8 @@ const Fill = () => {
 
   useEffect(() => {
     if (foundCv) {
-      const resume = JSON.parse(localStorage.getItem('resumeData')!)
-      setResumeData(resume)
+      const resume = safeJsonParse<IResume | null>(localStorage.getItem('resumeData'), null, 'Fill.resumeData')
+      if (resume) setResumeData(resume)
     }
   }, [foundCv]);
 
@@ -360,8 +361,7 @@ const Fill = () => {
     localStorage.setItem('resumeData', JSON.stringify(updatedResume));
   }
   useEffect(() => {
-    const storedDataStr = localStorage.getItem("resumeData");
-    const storedData: IResume | null = storedDataStr ? JSON.parse(storedDataStr) : null;
+    const storedData = safeJsonParse<IResume | null>(localStorage.getItem("resumeData"), null, 'Fill.resumeData');
 
     const newErrors: Partial<Record<keyof IResume, string>> = {};
 
@@ -459,8 +459,8 @@ const Fill = () => {
       }
 
     } catch (error) {
-      console.log(error);
-
+      logError('Fill.handleNext', error);
+      toast.error(getErrorMessage(error, t("Failed to save your details")));
     } finally {
       setLoading(false)
 
@@ -473,7 +473,7 @@ const Fill = () => {
 
 
   useEffect(() => {
-    const tempId = JSON.parse(localStorage.getItem('tempId') || "null");
+    const tempId = safeJsonParse<number | null>(localStorage.getItem('tempId'), null, 'Fill.tempId');
     if (tempId) setTempId(tempId);
   }, [countries]);
   useEffect(() => {
@@ -541,13 +541,13 @@ const Fill = () => {
   };
 
   useEffect(() => {
-    const resume = JSON.parse(localStorage.getItem('resumeData') || "null") ?? sampleResume?.resume;
-    const myTempId = JSON.parse(localStorage.getItem('tempId')!);
-    const storedLinks = Array.isArray(resume.personal_Links) ? resume.personal_Links : ['', ''];
+    const resume = safeJsonParse<IResume | null>(localStorage.getItem('resumeData'), null, 'Fill.resumeData') ?? sampleResume?.resume;
+    const myTempId = safeJsonParse<number>(localStorage.getItem('tempId'), 0, 'Fill.tempId');
+    const storedLinks = Array.isArray(resume?.personal_Links) ? resume.personal_Links : ['', ''];
     setLinks(storedLinks);
     if (myTempId > 0) {
       setTempId(myTempId);
-      setResumeData(resume);
+      if (resume) setResumeData(resume);
     }
   }, []);
 

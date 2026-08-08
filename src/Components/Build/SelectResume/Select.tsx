@@ -14,6 +14,7 @@ import { axiosInst } from "../../../axios/axios";
 import { useTranslation } from "react-i18next";
 import { setResumeLangSlice } from "../../../Redux/Slices/resumeLang";
 import MattlobSpinner from "../../../Containers/MattlobSpinners";
+import { getErrorMessage, logError } from "../../../Utils/errors";
 // import { setResumeLangSlice } from "../../../Redux/Slices/resumeLang";
 pdfjs.GlobalWorkerOptions.workerPort = null;
 pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
@@ -32,9 +33,14 @@ const SelectResume = () => {
   const { t } = useTranslation()
   const [selectedLanguage, setSelectedLanguage] = useState('ar');
   const getCountries = async () => {
-    await axiosInst.get('/api/Common/GetAllCountries').then((res) => {
-      setCountries(res.data.data);
-    });
+    try {
+      const res = await axiosInst.get('/api/Common/GetAllCountries');
+      setCountries(res.data.data || []);
+    } catch (err) {
+      logError('Select.getCountries', err);
+      setCountries([]);
+      toast.error(getErrorMessage(err, t("Failed to load countries")));
+    }
   };
   const resumeData = {
     certifications: [],

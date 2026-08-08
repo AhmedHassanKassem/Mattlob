@@ -3,6 +3,7 @@ import 'animate.css';
 import { axiosInst } from '../../axios/axios';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../Redux/store';
+import { getErrorMessage, logError } from '../../Utils/errors';
 
 export interface IDuration {
   id?: number;
@@ -27,6 +28,7 @@ const PricingPlans: React.FC = () => {
   const [durations, setDurations] = useState<IDuration[]>([]);
   const [durationPrices, setDurationPrices] = useState<IDurationPrices[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const lang = useSelector((state : RootState)=> state.lang.lang)
   // Package colors configuration
   const packageColors = [
@@ -51,6 +53,7 @@ const PricingPlans: React.FC = () => {
 
   const getAllDurations = async () => {
     try {
+      setLoadError(null);
       const res = await axiosInst.get(`/api/PricePlan/GetAllDuration`);
       if (res.status === 200 && res.data.data) {
         setDurations(res.data.data);
@@ -62,7 +65,9 @@ const PricingPlans: React.FC = () => {
         }
       }
     } catch (error) {
-      console.error('Error fetching durations:', error);
+      logError('PricingPlans.getAllDurations', error);
+      setLoadError(getErrorMessage(error, 'Failed to load pricing plans'));
+      setLoading(false);
     }
   };
 
@@ -71,12 +76,14 @@ const PricingPlans: React.FC = () => {
     
     try {
       setLoading(true);
+      setLoadError(null);
       const res = await axiosInst.get(`/api/PricePlan/GetPriceByDuration?id=${durationId}`);
       if (res.status === 200 && res.data.data) {
         setDurationPrices(res.data.data);
       }
     } catch (error) {
-      console.error('Error fetching prices:', error);
+      logError('PricingPlans.getAllPricesByDurationId', error);
+      setLoadError(getErrorMessage(error, 'Failed to load pricing plans'));
     } finally {
       setLoading(false);
     }
@@ -135,6 +142,16 @@ const PricingPlans: React.FC = () => {
         {loading ? (
           <div className="flex justify-center items-center py-20">
             <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-blue-500"></div>
+          </div>
+        ) : loadError ? (
+          <div className="flex flex-col items-center gap-4 py-20">
+            <p className="text-red-600 font-semibold text-center">{loadError}</p>
+            <button
+              onClick={() => getAllDurations()}
+              className="px-6 py-3 rounded-xl bg-blue-500 text-white font-bold"
+            >
+              Retry
+            </button>
           </div>
         ) : (
           /* Packages Grid */

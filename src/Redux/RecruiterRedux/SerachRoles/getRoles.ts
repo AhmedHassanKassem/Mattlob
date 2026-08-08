@@ -3,10 +3,12 @@ import { RootState } from "../../store";
 import { Action } from "redux";
 import { axiosInst } from "../../../axios/axios";
 import { setTotalPagesNum } from "../../Slices/totalPages";
+import { getErrorMessage, logError } from "../../../Utils/errors";
 
 
 export const SET_LOADING_DATA = 'SET_LOADING_DATA'
 export const GET_ROLES = 'GET_ROLES'
+export const GET_ROLES_FAILED = 'GET_ROLES_FAILED'
 
 
 export const getRoles = (pageNumber? : number , pageSize? : number ): ThunkAction<
@@ -23,7 +25,8 @@ return async (dispatch) => {
       dispatch(setTotalPagesNum(res.data.data.pageCount))
       
   } catch (err) {
-    console.error(err);
+    logError('getRoles', err);
+    dispatch({ type: GET_ROLES_FAILED, payload: getErrorMessage(err, 'Failed to load roles') });
   }
 };
 };

@@ -21,6 +21,7 @@ import { removeCookie } from "../../../Utils/cookies"
 import MattlobSpinner from "../../../Containers/MattlobSpinners"
 import DeleteModal from "../../../Containers/DeleteModal"
 import PService from "../PublicService.tsx/PService"
+import { getErrorMessage, logError, safeJsonParse } from "../../../Utils/errors"
 
 const History = () => {
   const navigate = useNavigate();
@@ -331,7 +332,8 @@ const History = () => {
       setExpId(0);
       getCountries();
     } catch (error) {
-      console.error("Error in addExperience:", error);
+      logError('History.addExperience', error);
+      toast.error(getErrorMessage(error, t("Failed to save experience")));
     } finally {
       setLoading(false);
     }
@@ -450,11 +452,12 @@ const History = () => {
 
   useEffect(() => {
 
-    const myTempId = JSON.parse(localStorage.getItem('tempId') || '0');
-    const storedResume = JSON.parse(localStorage.getItem('resumeData')!)
+    const myTempId = safeJsonParse<number>(localStorage.getItem('tempId'), 0, 'History.tempId');
+    const storedResume = safeJsonParse<IResume | null>(localStorage.getItem('resumeData'), null, 'History.resumeData')
     if (myTempId)
       setTempId(myTempId)
-    setResumeData(storedResume)
+    if (storedResume)
+      setResumeData(storedResume)
   }, []);
 
   const getGoverns = async (counId: number) => {
@@ -462,22 +465,27 @@ const History = () => {
       const res = await axiosInst.get(`/api/Common/GetAllGovernmentByCountryId?countryId=${counId}`);
       setGoverns(res.data.data || []);
     } catch (err) {
-      console.error("Failed to load governments", err);
+      logError('History.getGoverns', err);
       setGoverns([]);
     }
   };
 
   const getCountries = async () => {
-    await axiosInst.get('/api/Common/GetAllCountries').then((res) => {
-      setCountries(res.data.data)
-    })
+    try {
+      const res = await axiosInst.get('/api/Common/GetAllCountries')
+      setCountries(res.data.data || [])
+    } catch (err) {
+      logError('History.getCountries', err)
+      setCountries([])
+      toast.error(getErrorMessage(err, t("Failed to load countries")))
+    }
   }
   const getProvinces = async (cityId: number) => {
     try {
       const res = await axiosInst.get(`/api/Common/GetAllMarkazByCityId?cityId=${cityId}`);
       setProvinces(res.data.data || []);
     } catch (err) {
-      console.error("Failed to load governments", err);
+      logError('History.getProvinces', err);
       setProvinces([]);
     }
   };
@@ -487,7 +495,7 @@ const History = () => {
       const res = await axiosInst.get(`/api/Common/GetAllVillageByProvinceId?provinceId=${provId}`);
       setVillages(res.data.data || []);
     } catch (err) {
-      console.error("Failed to load governments", err);
+      logError('History.getVillages', err);
       setVillages([]);
     }
   };
@@ -539,7 +547,8 @@ const History = () => {
       setExpr(updatedResume);
       setShowJobTitles(false);
     } catch (error) {
-      console.log(error);
+      logError('History.handleJobTitle', error);
+      toast.error(getErrorMessage(error, t("Failed to load job description")));
     } finally {
       setLoadingJobTitle(false)
     }
@@ -557,7 +566,9 @@ const History = () => {
         setShowJobTitles(false)
       }
     } catch (error) {
-      console.error(error)
+      logError('History.getJobTitles', error)
+      setJobTitles([])
+      setShowJobTitles(false)
     } finally {
       setLoadingJobTitle(false)
     }

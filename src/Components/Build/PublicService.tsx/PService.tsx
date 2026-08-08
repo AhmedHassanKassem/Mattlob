@@ -13,6 +13,7 @@ import { ICountry, ICVData, IResume, IVolunteer } from "../../../Interfaces/inte
 import { axiosInst } from "../../../axios/axios"
 import { toast } from "react-toastify"
 import DeleteModal from "../../../Containers/DeleteModal"
+import { getErrorMessage, logError, safeJsonParse } from "../../../Utils/errors"
 
 
 interface PServiceProps {
@@ -110,14 +111,19 @@ const PService = ({ resumeData, setResumeData }: PServiceProps) => {
 
   };
   const getCountries = async () => {
-    await axiosInst.get('/api/Common/GetAllCountries', {
-      headers: {
-        'Content-Type': `application/json`,
-        'Authorization': `Bearer ${token}`
-      }
-    }).then((res) => {
-      setCountries(res.data.data)
-    })
+    try {
+      const res = await axiosInst.get('/api/Common/GetAllCountries', {
+        headers: {
+          'Content-Type': `application/json`,
+          'Authorization': `Bearer ${token}`
+        }
+      })
+      setCountries(res.data.data || [])
+    } catch (err) {
+      logError('PService.getCountries', err)
+      setCountries([])
+      toast.error(getErrorMessage(err, t("Failed to load countries")))
+    }
   }
 
   const getGoverns = async (counId: number) => {
@@ -125,7 +131,7 @@ const PService = ({ resumeData, setResumeData }: PServiceProps) => {
       const res = await axiosInst.get(`/api/Common/GetAllGovernmentByCountryId?countryId=${counId}`);
       setGoverns(res.data.data || []);
     } catch (err) {
-      console.error("Failed to load governments", err);
+      logError('PService.getGoverns', err);
       setGoverns([]);
     }
   };
@@ -213,6 +219,9 @@ const PService = ({ resumeData, setResumeData }: PServiceProps) => {
             if (res.status === 200) {
               pubId > 0 ? toast.success(t("Public Service updated successfully")) : toast.success(t("Public Service added successfully"))
             }
+          }).catch((err) => {
+            logError('PService.savePublicService', err)
+            toast.error(getErrorMessage(err, t("Failed to save public service")))
           });
 
           localStorage.setItem("resumeData", JSON.stringify(updatedResume));
@@ -237,7 +246,8 @@ const PService = ({ resumeData, setResumeData }: PServiceProps) => {
         setPubId(0);
       }
     } catch (error) {
-      console.error("Error in addPub:", error);
+      logError('PService.addPub', error);
+      toast.error(getErrorMessage(error, t("Failed to save public service")));
     }
   };
 
@@ -277,7 +287,7 @@ const PService = ({ resumeData, setResumeData }: PServiceProps) => {
 
 
   useEffect(() => {
-    const myTempId = JSON.parse(localStorage.getItem('tempId') || '0');
+    const myTempId = safeJsonParse<number>(localStorage.getItem('tempId'), 0, 'PService.tempId');
     if (myTempId)
       setTempId(myTempId)
   }, []);

@@ -13,6 +13,7 @@ import { IJobData, IJobSections, IJobTypes } from "../../Interfaces/interface"
 import { useNavigate } from "react-router-dom"
 import DeleteModal from "../../Containers/DeleteModal"
 import { useTranslation } from "react-i18next"
+import { getErrorMessage, logError } from "../../Utils/errors"
 
 const PostJob = () => {
   const [pageNum, setPageNum] = useState(1);
@@ -261,7 +262,8 @@ const PostJob = () => {
       dispatch(getRoles(pageNum, pageSize))
       setJobModal(!jobModal)
     } catch (error) {
-      console.error("Error while submitting job:", error);
+      logError('ManageJobs.submitJob', error);
+      toast.error(getErrorMessage(error, t("Failed to save the job")));
     }
   };
 

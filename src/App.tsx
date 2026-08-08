@@ -65,6 +65,7 @@ import CompanyProfileForm from './Components/Profile/CompleteCompanyProfile.tsx'
 import UserProfileForm from './Components/Profile/CompleteUserProfile.tsx';
 import UserProfile from './Components/Profile/UserProfile.tsx';
 import { getUserProfileAction } from './Redux/GetUserProfile/getUserProfileAction.ts';
+import { getErrorMessage, logError, safeJsonParse } from './Utils/errors.ts';
 
 // ... existing imports ...
 
@@ -110,15 +111,8 @@ const App = () => {
 
 
 
-  const safeParse = <T,>(str: string | null): T | null => {
-    if (!str) return null;
-    try {
-      return JSON.parse(str) as T;
-    } catch (err) {
-      console.warn("safeParse: invalid JSON:", err);
-      return null;
-    }
-  };
+  const safeParse = <T,>(str: string | null): T | null =>
+    safeJsonParse<T | null>(str, null, 'App.safeParse');
 
 
   useEffect(() => {
@@ -148,7 +142,7 @@ const App = () => {
       heading: parsedHeading,
       work_History: parsedWork,
       education: parsedEdu,
-      languages: JSON.parse(foundCv.languages) || [],
+      languages: safeParse<any>(foundCv.languages as any) || [],
       skills: parsedSkills,
       personal_Links: foundCv.personal_Links || [],
       is_paid: foundCv.is_paid,
@@ -162,7 +156,8 @@ const App = () => {
       dispatch(setFoundCv(resume));
       
     } catch (err) {
-      console.error("Failed to save resumeData to localStorage:", err);
+      logError('App.saveResumeData', err);
+      toast.error(t("Could not save your resume locally"));
     }
     dispatch(getUserProfileAction(token!))
   }, [userResumes, dispatch]);
@@ -192,9 +187,9 @@ const App = () => {
       } else {
         toast.error("Invalid LinkedIn credentials");
       }
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || "LinkedIn login failed");
-      console.error(error);
+    } catch (error) {
+      logError('App.getAuthLinkedinData', error);
+      toast.error(getErrorMessage(error, t("LinkedIn login failed")));
     }
   };
 
@@ -230,8 +225,8 @@ const App = () => {
         toast.error("Invalid Google credentials");
       }
     } catch (error) {
-      console.log(error);
-      toast.error("Google login failed");
+      logError('App.getAuthGoogleData', error);
+      toast.error(getErrorMessage(error, t("Google login failed")));
     }
   };
 

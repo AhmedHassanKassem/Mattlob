@@ -12,6 +12,7 @@ import { useNavigate, Link } from "react-router-dom"
 import { axiosInst } from "../../axios/axios"
 import { ITraining } from "../../Interfaces/interface"
 import ScrollToTop from "../ScrollToTop/ScrollToTop"
+import { logError } from "../../Utils/errors"
 
 const Home = () => {
   const navigate = useNavigate()
@@ -26,23 +27,19 @@ const Home = () => {
 
   const getCourses = async () => {
     try {
-      await axiosInst.get("/api/Home/GetLastCourses", {
+      const res = await axiosInst.get("/api/Home/GetLastCourses", {
         headers: {
           'Content-Type': `application/json`,
           'Language': `${lang}`,
         }
-      }).then((res) => {
-        if (res.status === 200) {
-          console.log(res);
-
-          setCourses(res.data.data)
-        }
       })
+      if (res.status === 200) {
+        setCourses(res.data.data)
+      }
     } catch (error) {
-      console.log(error);
-
+      logError('Home.getCourses', error);
+      setCourses([])
     }
-
   }
 
   useEffect(() => {
@@ -76,20 +73,23 @@ const Home = () => {
 
   const getVideoModal = async () => {
     const getVidModal = sessionStorage.getItem('dismissVid')
-    await axiosInst.get(`/api/Home/GetPromoByType?type_id=${1}`, {
-      headers: {
-        'Content-Type': `application/json`,
-        'Language': `${lang}`,
-      }
-    }).then((res) => {
+    try {
+      const res = await axiosInst.get(`/api/Home/GetPromoByType?type_id=${1}`, {
+        headers: {
+          'Content-Type': `application/json`,
+          'Language': `${lang}`,
+        }
+      })
       if (res.status === 200) {
         setLink(res.data.data.link)
         if(getVidModal === null){
           setShowVideo(true)
         }     
       }
-    })
-
+    } catch (error) {
+      logError('Home.getVideoModal', error);
+      setStatus("notfound")
+    }
   }
   const handleDismissVideo = ()=>{
     setShowVideo(false)

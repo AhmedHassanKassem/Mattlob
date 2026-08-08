@@ -11,6 +11,7 @@ import Select from "../../Containers/Select"
 import { t } from "i18next"
 import { useSelector } from "react-redux"
 import { RootState } from "../../Redux/store"
+import { getErrorMessage, logError } from "../../Utils/errors"
 
 const Register = () => {
   const navigate = useNavigate()
@@ -36,10 +37,17 @@ const Register = () => {
 
 
   const getRoles = async () => {
-    await axiosInst.get('/api/Common/GetAllRoles').then((res) => {
+    try {
+      const res = await axiosInst.get('/api/Common/GetAllRoles')
       const filteredRoles = res.data.data.filter((filteredRole: IRole) => filteredRole.is_active === true)
       setRoles(filteredRoles)
-    }).finally(() => setLoadingRoles(false))
+    } catch (error) {
+      logError('Register.getRoles', error)
+      setRoles([])
+      toast.error(getErrorMessage(error, t("Failed to load account types")))
+    } finally {
+      setLoadingRoles(false)
+    }
   }
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -88,13 +96,9 @@ const Register = () => {
           
           
       }
-    } catch (error: any) {
-      console.log(error);
-      
-      const message = error.response?.data?.message || t("Sign up failed. Please try again.");
-      console.log(error.response?.data);
-      
-      toast.error(message);
+    } catch (error) {
+      logError('Register.submit', error);
+      toast.error(getErrorMessage(error, t("Sign up failed. Please try again.")));
     } finally {
       setLoading(false);
     }
@@ -111,7 +115,8 @@ const Register = () => {
       const linkedInUrl = `https://www.linkedin.com/oauth/v2/authorization?response_type=${responseType}&client_id=${clientId}&redirect_uri=${redirectUri}&scope=${encodeURIComponent(scope)}&state=linkedin`;
       window.location.href = linkedInUrl
     } catch (error) {
-      console.log(error);
+      logError('Register.signInWithLinked', error);
+      toast.error(getErrorMessage(error, t("Could not start LinkedIn sign in")));
     }
   }
   const signInWithGoogle = () => {

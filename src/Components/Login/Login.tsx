@@ -18,6 +18,7 @@ import Input from "../../Containers/Input";
 import { getCookie, setCookie } from "../../Utils/cookies";
 import { useTranslation } from "react-i18next";
 import i18n from "../../i18n";
+import { getErrorMessage, logError } from "../../Utils/errors";
 
 
 const Login = () => {
@@ -67,10 +68,9 @@ const Login = () => {
       } else {
         toast.error(t("Invalid email or password"));
       }
-    } catch (error: any) {
-      const message = error.response?.data?.message || "Login failed. Please try again.";
-      toast.error(message);
-      console.error("Login error:", message);
+    } catch (error) {
+      logError("Login.submit", error);
+      toast.error(getErrorMessage(error, t("Login failed. Please try again.")));
     } finally {
       setLoading(false);
     }
@@ -87,7 +87,8 @@ const Login = () => {
       const linkedInUrl = `https://www.linkedin.com/oauth/v2/authorization?response_type=${responseType}&client_id=${clientId}&redirect_uri=${redirectUri}&scope=${encodeURIComponent(scope)}&state=linkedin`;
       window.location.href = linkedInUrl
     } catch (error) {
-      console.log(error);
+      logError("Login.signInWithLinked", error);
+      toast.error(getErrorMessage(error, t("Could not start LinkedIn sign in")));
     }
   }
   const signInWithGoogle = () => {

@@ -13,6 +13,8 @@ import { jwtDecode } from "jwt-decode"
 import { setFoundUser } from "../../Redux/Slices/userSlice"
 import { useTranslation } from "react-i18next"
 import { setCookie } from "../../Utils/cookies"
+import { toast } from "react-toastify"
+import { getErrorMessage, logError } from "../../Utils/errors"
 
 const VerifyEmail = () => {
     const [otp, setOtp] = useState("")
@@ -89,7 +91,8 @@ const VerifyEmail = () => {
                 localStorage.setItem("resendCount", count.toString())
             }
         } catch (error) {
-            console.log(error);
+            logError('VerifyEmail.resendCode', error);
+            toast.error(getErrorMessage(error, t("Failed to resend the code")));
         }
     };
     const confirmEmail = async (e: FormEvent<HTMLFormElement>) => {
@@ -119,8 +122,9 @@ const VerifyEmail = () => {
                 setErrorMessage(res.data.message.messages)
             }
         } catch (error) {
-            console.log(error);
-
+            logError('VerifyEmail.confirmEmail', error);
+            setIsError(true)
+            toast.error(getErrorMessage(error, t("Failed to confirm your email")));
         }
     }
     useEffect(() => {

@@ -1,4 +1,4 @@
-import { GET_SKILLS, SET_LOADING_SKILLS } from "./skillsAction";
+import { GET_SKILLS, GET_SKILLS_FAILED, SET_LOADING_SKILLS } from "./skillsAction";
 
 
 
@@ -6,6 +6,7 @@ import { GET_SKILLS, SET_LOADING_SKILLS } from "./skillsAction";
 const initialState = {
   skills:[],
   loading : true,
+  error : null as string | null,
 };
 
 export const getSkillsReducer = (state = initialState , action : {type : any , payload : any})=>{
@@ -14,13 +15,22 @@ export const getSkillsReducer = (state = initialState , action : {type : any , p
     return{
      ...state,
      skills : action.payload,
-     loading : false
+     loading : false,
+     error : null
     }
 
     case SET_LOADING_SKILLS : 
     return {
         ...state,
-        loading : true
+        loading : true,
+        error : null
+    }
+
+    case GET_SKILLS_FAILED : 
+    return {
+        ...state,
+        loading : false,
+        error : action.payload
     }
      default:
       return state;

@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom"
 import { MessageType } from "../../Interfaces/Enums"
 import { toast } from "react-toastify"
 import { useTranslation } from "react-i18next"
+import { getErrorMessage, logError } from "../../Utils/errors"
 
 const ForgotPassword = () => {
   const [email, setEmail] = useState("")
@@ -29,8 +30,8 @@ const ForgotPassword = () => {
         toast.error("This account is not registerd!")
       }
     } catch (error) {
-      console.error("Failed to send email:", error)
-      // Optionally show error UI here
+      logError('ForgotPassword.sendEmail', error)
+      toast.error(getErrorMessage(error, t("Failed to send the reset email")))
     }
   }
   useEffect(() => {

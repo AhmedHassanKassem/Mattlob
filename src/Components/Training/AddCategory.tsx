@@ -10,6 +10,7 @@ import { toast } from "react-toastify"
 import { getTrainingsCategoryAction } from "../../Redux/Training/Categories/trainingCategoryAction"
 import { axiosInst } from "../../axios/axios"
 import { BounceLoader } from "react-spinners"
+import { getErrorMessage, logError } from "../../Utils/errors"
 
 const AddCategory = () => {
 
@@ -85,8 +86,8 @@ const AddCategory = () => {
             reader.readAsDataURL(file);
             toast.success(t("Image uploaded successfully"))
         } catch (error) {
-            console.log(error);
-
+            logError('AddCategory.uploadImage', error);
+            toast.error(getErrorMessage(error, t("Failed to upload the image")));
         }
 
     };
@@ -219,7 +220,8 @@ const AddCategory = () => {
             setCatId(0)
             dispatch(getTrainingsCategoryAction(pageNum, pageSize))
         } catch (error) {
-            console.error("Error while submitting category:", error);
+            logError('AddCategory.submitCategory', error);
+            toast.error(getErrorMessage(error, t("Failed to save the category")));
         }
     }
     const range = (start: number, end: number): number[] => {

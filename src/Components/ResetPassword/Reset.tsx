@@ -8,6 +8,8 @@ import { useNavigate } from "react-router-dom"
 import OTPInput from "../../Containers/OTPInput"
 import Button from "../../Containers/Button"
 import { useTranslation } from "react-i18next"
+import { toast } from "react-toastify"
+import { getErrorMessage, logError } from "../../Utils/errors"
 
 const ResetPassword = () => {
     const [otp, setOtp] = useState("")
@@ -56,7 +58,8 @@ const ResetPassword = () => {
                 localStorage.setItem("resendCount", count.toString())
             }
         } catch (error) {
-            console.log(error);
+            logError('ResetPassword.resendCode', error);
+            toast.error(getErrorMessage(error, t("Failed to resend the code")));
         }
     };
 
@@ -111,7 +114,9 @@ const ResetPassword = () => {
                 setErrorMessage(res.data.message.messages)
             }
         } catch (error) {
-            console.error("Failed to send email:", error)
+            logError('ResetPassword.sendData', error)
+            setIsError(true)
+            toast.error(getErrorMessage(error, t("Failed to reset your password")))
         }
     }
 

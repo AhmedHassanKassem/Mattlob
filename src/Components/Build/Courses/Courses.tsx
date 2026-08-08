@@ -12,6 +12,7 @@ import { RootState } from "../../../Redux/store";
 import { useTranslation } from "react-i18next";
 import RadioButton from "../../../Containers/Radiobutton";
 import DeleteModal from "../../../Containers/DeleteModal";
+import { getErrorMessage, logError, safeJsonParse } from "../../../Utils/errors";
 interface coursesProps {
   lang?: string
 }
@@ -179,13 +180,14 @@ const Courses: FC<coursesProps> = ({ lang }) => {
         setCourId(0); // Reset editing mode
       }
     } catch (error) {
-      console.error("Error in addExperience:", error);
+      logError('Courses.addCourse', error);
+      toast.error(getErrorMessage(error, t("Failed to save course")));
     }
   };
   useEffect(() => {
-    const myTempId = JSON.parse(localStorage.getItem('tempId') || '0');
-    const storedResume = JSON.parse(localStorage.getItem('resumeData')!)
-    if (myTempId)
+    const myTempId = safeJsonParse<number>(localStorage.getItem('tempId'), 0, 'Courses.tempId');
+    const storedResume = safeJsonParse<IResume | null>(localStorage.getItem('resumeData'), null, 'Courses.resumeData')
+    if (myTempId && storedResume)
       setResumeData(storedResume)
   }, []);
   const getCourById = (courId: number) => {
@@ -273,20 +275,25 @@ const Courses: FC<coursesProps> = ({ lang }) => {
       });
       setGoverns(res.data.data || []);
     } catch (err) {
-      console.error("Failed to load governments", err);
+      logError('Courses.getGoverns', err);
       setGoverns([]);
     }
   };
 
   const getCountries = async () => {
-    await axiosInst.get('/api/Common/GetAllCountries', {
-      headers: {
-        'Content-Type': `application/json`,
-        'Authorization': `Bearer ${token}`
-      }
-    }).then((res) => {
-      setCountries(res.data.data)
-    })
+    try {
+      const res = await axiosInst.get('/api/Common/GetAllCountries', {
+        headers: {
+          'Content-Type': `application/json`,
+          'Authorization': `Bearer ${token}`
+        }
+      })
+      setCountries(res.data.data || [])
+    } catch (err) {
+      logError('Courses.getCountries', err)
+      setCountries([])
+      toast.error(getErrorMessage(err, t("Failed to load countries")))
+    }
   }
 
   useEffect(() => {
