@@ -43,7 +43,6 @@ const CompanyProfile: React.FC = () => {
       try {
         const response = await axiosInst.get(`api/Profile/ProfileCompany`);
         if (response.data?.data) {
-          console.log(response.data.data);
           
           setCompany(response.data.data);
           setImgUrl(response.data.data.user_image.path);

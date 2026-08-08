@@ -82,14 +82,13 @@ const CoursesPage = () => {
 
   useEffect(() => {
     const trys = async () => {
-     const res = await axiosInst.get("/api/Profile/ProfileUser", {
+      await axiosInst.get("/api/Profile/ProfileUser", {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': `application/json`
         }
       })
 
-      console.log(res);
       
     }
     trys()

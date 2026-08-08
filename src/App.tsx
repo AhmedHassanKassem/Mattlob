@@ -40,7 +40,8 @@ import i18n from './i18n.ts';
 import { setLangSlice } from './Redux/Slices/langSlice.ts';
 import { setIsDarkState } from './Redux/Slices/isDarkSlice.ts';
 import Login from './Components/Login/Login.tsx';
-import { getCookie, setCookie } from './Utils/cookies.ts';
+import { setCookie } from './Utils/cookies.ts';
+import { consumeOAuthState, getValidToken } from './Utils/auth.ts';
 import Candidate from './Components/Recruiter/Candidate/Candidate.tsx';
 import AllCandidates from './Components/Recruiter/Candidate/AllCandidates.tsx';
 import Plans from './Components/Plans/Plans.tsx';
@@ -85,7 +86,7 @@ const App = () => {
   // let lang = url.searchParams.get("lang") || localStorage.getItem("lang") || "ar"; // Moved inside effect
 
   useEffect(() => {
-    const token = getCookie('token');
+    const token = getValidToken();
     if (token) {
       dispatch(setTokenValue(token));
       const decoded: any = jwtDecode(token);
@@ -95,7 +96,6 @@ const App = () => {
         user_id: decoded.user_id,
         role_id: decoded.role_id,
       };
-  console.log(user);
       dispatch(setFoundUser(user));
       dispatch(getCvDataAction(token));
     }
@@ -122,7 +122,7 @@ const App = () => {
 
 
   useEffect(() => {
-    const token = getCookie('token');
+    const token = getValidToken();
     const resumeLocalRaw = localStorage.getItem("resumeData");
     const resumeLocal = safeParse<ICVData>(resumeLocalRaw);
 
@@ -229,21 +229,27 @@ const App = () => {
       } else {
         toast.error("Invalid Google credentials");
       }
-    } catch (error) {
-      console.log(error);
+    } catch {
       toast.error("Google login failed");
     }
   };
 
   useEffect(() => {
     const code = urlParams.get("code");
-    const state = urlParams.get("state");
+    if (!code) return;
 
-    if (code && state === "google") {
+    const provider = consumeOAuthState(urlParams.get("state"));
+    if (!provider) {
+      toast.error(t("Invalid or expired sign in request"));
+      navigate("/login", { replace: true });
+      return;
+    }
+
+    if (provider === "google") {
       navigate("/auth-loading");
       getAuthGoogleData(code);
     }
-    else if (code && state === "linkedin") {
+    else if (provider === "linkedin") {
       navigate("/auth-loading");
       getAuthLinkedinData(code);
     }

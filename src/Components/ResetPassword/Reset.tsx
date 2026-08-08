@@ -101,7 +101,6 @@ const ResetPassword = () => {
             const res = await axiosInst.post("/api/Auth/resetPassword", { email, newPassword, otp })
             if (res.data.message.messageType === MessageType.Success) {
                 setIsSuccess(true)
-                console.log(res);
                 
                 // setTimeout(() => {
                 //     navigate('/')

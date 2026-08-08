@@ -62,7 +62,6 @@ const Candidate = () => {
         })
 
         if (res.status === 200) {
-            console.log(res.data.data.items);
             
             setCands(res.data.data.items)
             setTotalPages(res.data.data.pageCount)
