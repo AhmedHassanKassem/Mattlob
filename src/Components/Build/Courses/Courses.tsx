@@ -12,6 +12,8 @@ import { RootState } from "../../../Redux/store";
 import { useTranslation } from "react-i18next";
 import RadioButton from "../../../Containers/Radiobutton";
 import DeleteModal from "../../../Containers/DeleteModal";
+import { getName, toArabicNumbers } from '../../../Utils/localize';
+import { jsonAuthHeaders } from '../../../Utils/authHeaders';
 interface coursesProps {
   lang?: string
 }
@@ -28,9 +30,6 @@ const Courses: FC<coursesProps> = ({ lang }) => {
   }));
   const { t } = useTranslation()
   const isDark = useSelector((state: RootState) => state.isDark.isDark)
-  const getName = (obj: any, lang: string) => {
-    return obj?.[`${lang}_name`] || obj?.en_name || obj?.ar_name || '';
-  };
 
   const [courId, setCourId] = useState(0)
   const [cour, setCour] = useState<ICourse>(() => ({
@@ -66,30 +65,10 @@ const Courses: FC<coursesProps> = ({ lang }) => {
 
     };
   };
-  const toArabicNumbers = (input: string | number) => {
-    const enToArMap: Record<string, string> = {
-      "0": "٠",
-      "1": "١",
-      "2": "٢",
-      "3": "٣",
-      "4": "٤",
-      "5": "٥",
-      "6": "٦",
-      "7": "٧",
-      "8": "٨",
-      "9": "٩"
-    };
 
-    return input
-      .toString()
-      .replace(/[0-9]/g, (d) => enToArMap[d]);
-  };
   const SubmitCourse = async () => {
     const res = await axiosInst.post('api/CV_Users/AddUserDateToTemplate', mapResumeToICVData(), {
-      headers: {
-        'Content-Type': `application/json`,
-        'Authorization': `Bearer ${token}`
-      }
+      headers: jsonAuthHeaders(token)
     })
     if (res.status === 200) {
       toast.success(t("Course added successfully"))
@@ -266,10 +245,7 @@ const Courses: FC<coursesProps> = ({ lang }) => {
   const getGoverns = async (counId: number) => {
     try {
       const res = await axiosInst.get(`/api/Common/GetAllGovernmentByCountryId?countryId=${counId}`, {
-        headers: {
-          'Content-Type': `application/json`,
-          'Authorization': `Bearer ${token}`
-        }
+        headers: jsonAuthHeaders(token)
       });
       setGoverns(res.data.data || []);
     } catch (err) {
@@ -280,10 +256,7 @@ const Courses: FC<coursesProps> = ({ lang }) => {
 
   const getCountries = async () => {
     await axiosInst.get('/api/Common/GetAllCountries', {
-      headers: {
-        'Content-Type': `application/json`,
-        'Authorization': `Bearer ${token}`
-      }
+      headers: jsonAuthHeaders(token)
     }).then((res) => {
       setCountries(res.data.data)
     })
@@ -292,9 +265,6 @@ const Courses: FC<coursesProps> = ({ lang }) => {
   useEffect(() => {
     getCountries();
   }, []);
-
-
-
 
   return (
     <div

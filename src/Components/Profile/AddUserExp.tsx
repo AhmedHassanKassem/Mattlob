@@ -15,6 +15,8 @@ import { Edit, Trash2, PlusCircle } from "lucide-react";
 import { ClipLoader } from "react-spinners";
 import Button from "../../Containers/Button";
 
+import { getName } from '../../Utils/localize';
+import { jsonAuthHeaders } from '../../Utils/authHeaders';
 const AddUserExp: FC<EditProps> = ({ token, experience }) => {
   const [jobTitleSearch, setJobTitleSearch] = useState("");
   const [jobTitles, setJobTitles] = useState<IJobTiltes[]>([]);
@@ -40,8 +42,6 @@ const AddUserExp: FC<EditProps> = ({ token, experience }) => {
     is_remote: false,
   })
 
-
-
   const lang = useSelector((state: RootState) => state.lang.lang);
   const [errors, setErrors] = useState<Partial<Record<keyof IProfileExp, string>>>({});
 
@@ -49,12 +49,6 @@ const AddUserExp: FC<EditProps> = ({ token, experience }) => {
     setShowJobTitles(!showJobTitles)
     setExp({ ...exp, jobTitle_id: jobId, job_title_name: "" })
   }
-
-  const getName = (obj: any, lang: string) => {
-    return obj?.[`${lang}_name`] || obj?.en_name || obj?.ar_name || '';
-  };
-
-
 
   const handleChange = (field: keyof IProfileExp, value: any) => {
     setExp(prev => ({ ...prev, [field]: value }))
@@ -151,10 +145,7 @@ const AddUserExp: FC<EditProps> = ({ token, experience }) => {
         console.log(updatedExp);
 
         const res = await axiosInst.put('/api/Profile/EditExperience', updatedExp, {
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          }
+          headers: jsonAuthHeaders(token)
         });
 
         if (res.status === 200) {
@@ -168,18 +159,13 @@ const AddUserExp: FC<EditProps> = ({ token, experience }) => {
         };
 
         const res = await axiosInst.post('/api/Profile/CreateExpereince', newExp, {
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          }
+          headers: jsonAuthHeaders(token)
         });
 
         if (res.status === 200) {
           toast.success(t("Experience added successfully"));
         }
       }
-
-
 
       setExp({
         company: "",

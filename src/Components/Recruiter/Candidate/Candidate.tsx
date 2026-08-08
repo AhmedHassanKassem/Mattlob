@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from "react"
 import Input from "../../../Containers/Input";
 import Button from "../../../Containers/Button";
-import { ChevronLeft, ChevronRight, CircleX, PenSquare, Plus, Trash2 } from "lucide-react";
+import { CircleX, PenSquare, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import DeleteModal from "../../../Containers/DeleteModal";
 import { ICandidate } from "../../../Interfaces/interface";
@@ -12,6 +12,8 @@ import { RootState } from "../../../Redux/store";
 import { useNavigate } from "react-router-dom";
 import { HashLoader } from "react-spinners";
 
+import Pagination from '../../../containers/Pagination';
+import { jsonAuthHeaders } from '../../../Utils/authHeaders';
 const Candidate = () => {
     const token = useSelector((state: RootState) => state.token.token)
     const lang = useSelector((state: RootState) => state.lang.lang)
@@ -20,7 +22,6 @@ const Candidate = () => {
     const [deleteModal, setDeleteModal] = useState(false);
     const [loading, setLoading] = useState(false);
     const pageSize = 5
-    const [pageNumbers, setPageNumbers] = useState<any>([]);
     const [cands, setCands] = useState<ICandidate[]>([])
     const [pageNum, setPageNum] = useState(1);
     const [canModal, setCanModal] = useState(false);
@@ -63,7 +64,7 @@ const Candidate = () => {
 
         if (res.status === 200) {
             console.log(res.data.data.items);
-            
+
             setCands(res.data.data.items)
             setTotalPages(res.data.data.pageCount)
             setLoading(false)
@@ -166,10 +167,7 @@ const Candidate = () => {
                 }
             } else {
                 const res = await axiosInst.post('/api/Candidate/Create', canForm, {
-                    headers: {
-                        'Content-Type': `application/json`,
-                        'Authorization': `Bearer ${token}`
-                    }
+                    headers: jsonAuthHeaders(token)
                 })
                 if (res.status === 200) {
                     toast.success("Candidate added successfully")
@@ -208,49 +206,7 @@ const Candidate = () => {
 
 
 
-    const range = (start: number, end: number): number[] => {
-        return Array.from({ length: end - start + 1 }, (_, i) => start + i);
-    };
 
-    const getPageNumbers = (
-        pageNum: number,
-        totalPages: number
-    ): (number | string)[] => {
-        let nums: (number | string)[] = [];
-
-        if (totalPages <= 5) {
-            nums = Array.from({ length: totalPages }, (_, index) => index + 1);
-        } else {
-            nums.push(1);
-
-            if (pageNum > 3) {
-                nums.push("...");
-            }
-
-            if (pageNum >= totalPages - 2) {
-                nums.push(...range(Math.max(totalPages - 3, 2), totalPages - 1));
-            } else {
-                nums.push(
-                    ...range(
-                        Math.max(pageNum - 1, 2),
-                        Math.min(pageNum + 1, totalPages - 1)
-                    )
-                );
-            }
-
-            if (pageNum < totalPages - 2) {
-                nums.push("...");
-            }
-
-            nums.push(totalPages);
-        }
-
-        return nums;
-    };
-    useEffect(() => {
-        const updatedPageNumbers = getPageNumbers(pageNum!, totalPages);
-        setPageNumbers(updatedPageNumbers);
-    }, [pageNum, totalPages]);
 
 
     const handleChange = (field: keyof any, value: any) => {
@@ -311,10 +267,7 @@ const Candidate = () => {
     }
     const deleteCan = async () => {
         const res = await axiosInst.delete(`/api/Candidate/Delete?id=${canId}`, {
-            headers: {
-                'Content-Type': `application/json`,
-                'Authorization': `Bearer ${token}`
-            }
+            headers: jsonAuthHeaders(token)
         })
         if (res.status === 200) {
             toast.success("Job deleted successfully!")
@@ -612,7 +565,7 @@ const Candidate = () => {
                                                 {lang === "en" ? can.en_name : can.ar_name}
                                             </h3>
                                         </td>
-                                      
+
 
                                         {/* Action */}
                                         <td className="px-6 py-4 align-top">
@@ -672,63 +625,12 @@ const Candidate = () => {
 
 
                             {/* Pagination controls */}
-                            <div className="flex items-center">
-                                {/* Previous button */}
-                                <button
-                                    className={`flex items-center justify-center h-10 w-10 rounded-lg mr-2 transition-colors duration-200 ${pageNum > 1
-                                        ? "text-gray-600 hover:bg-sky-50 hover:text-sky-600 border border-gray-200"
-                                        : "text-gray-300 cursor-not-allowed border border-gray-100"
-                                        }`}
-                                    onClick={() => pageNum > 1 && setPageNum(pageNum - 1)}
-                                    disabled={pageNum === 1}
-                                    aria-label="Previous page"
-                                >
-                                    {lang === "en" ? <ChevronLeft className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
-                                </button>
-
-                                {/* Page numbers */}
-                                <div className="flex items-center space-x-1">
-                                    {pageNumbers.map((pageNo: string, index: number) => (
-                                        <button
-                                            key={index}
-                                            className={`flex items-center justify-center h-10 w-10 rounded-lg mx-1 transition-all duration-200 ${Number(pageNo) === pageNum
-                                                ? "bg-sky-600 text-white font-medium shadow-sm"
-                                                : pageNo === "..."
-                                                    ? "text-gray-400 cursor-default"
-                                                    : "text-gray-700 hover:bg-sky-50 hover:text-sky-600 border border-gray-200"
-                                                }`}
-                                            onClick={() => {
-                                                if (pageNo !== "...") {
-                                                    setPageNum(Number(pageNo));
-                                                    localStorage.setItem("page", pageNo.toString());
-                                                }
-                                            }}
-                                            disabled={pageNo === "..."}
-                                        >
-                                            <span dir="rtl">
-                                                {typeof pageNo === "string"
-                                                    ? pageNo.toLocaleString()
-                                                    : pageNo}
-                                            </span>
-                                        </button>
-                                    ))}
-                                </div>
-
-                                {/* Next button */}
-                                <button
-                                    className={`flex items-center justify-center h-10 w-10 rounded-lg ml-2 transition-colors duration-200 ${pageNum < totalPages
-                                        ? "text-gray-600 hover:bg-sky-50 hover:text-sky-600 border border-gray-200"
-                                        : "text-gray-300 cursor-not-allowed border border-gray-100"
-                                        }`}
-                                    onClick={() =>
-                                        pageNum < totalPages && setPageNum(pageNum + 1)
-                                    }
-                                    disabled={pageNum === totalPages}
-                                    aria-label="Next page"
-                                >
-                                    {lang === "en" ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
-                                </button>
-                            </div>
+                            <Pagination
+                              pageNum={pageNum}
+                              totalPages={totalPages}
+                              setPageNum={setPageNum}
+                              lang={lang}
+                            />
                         </div>
                     </div>
                 </div>

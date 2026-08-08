@@ -16,6 +16,7 @@ import { BounceLoader } from 'react-spinners';
 import Button from '../../Containers/Button';
 import { toast } from 'react-toastify';
 import Share from '../../Containers/Share';
+import { jsonAuthHeaders } from '../../Utils/authHeaders';
 declare global {
     interface Window {
         Vimeo: any;
@@ -55,10 +56,7 @@ const ShowTraining = () => {
         try {
             const res = await axiosInst.get(`/api/Courses/GetById?id=${id}`
                 , {
-                    headers: {
-                        'Content-Type': `application/json`,
-                        'Authorization': `Bearer ${token}`
-                    }
+                    headers: jsonAuthHeaders(token)
                 }
             )
             if (res.status === 200) {
@@ -149,11 +147,7 @@ const ShowTraining = () => {
         try {
 
             const res = await axiosInst.post(`/api/Courses/RateCourse`, rateForm, {
-                headers: {
-                    'Content-Type': `application/json`,
-                    'Authorization': `Bearer ${token}`,
-                    'Accept-Language': lang
-                }
+                headers: jsonAuthHeaders(token, { 'Accept-Language': lang })
             }
             )
             if (res.status === 200) {

@@ -6,6 +6,7 @@ import { RootState } from '../../Redux/store';
 import { useTranslation } from 'react-i18next';
 import { IProfile } from '../../Interfaces/interface';
 import { axiosInst } from '../../axios/axios';
+import { getName } from '../../Utils/localize';
 
 const UserProfile: React.FC = () => {
   const { id } = useParams();
@@ -16,7 +17,6 @@ const UserProfile: React.FC = () => {
   const [imgUrl, setImgUrl] = useState("");
 
   const lang = i18n.language; // 'ar' or 'en'
-  const getName = (obj: any) => lang === 'ar' ? obj?.ar_name : obj?.en_name;
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -145,18 +145,18 @@ const UserProfile: React.FC = () => {
             </Link>
           </div>
 
-        
-        
+
+
 
           {/* Experience List */}
           {profile.experience && profile.experience.length > 0 ? (
             <div className="space-y-4">
-              
+
               {profile.experience.map((exp: any, index: number) => (
                 <div key={index} className="p-4 bg-gray-50 rounded-lg border border-gray-100 hover:shadow-md transition">
                   <div className="flex flex-col md:flex-row justify-between gap-2">
                     <div>
-                      <h4 className="font-bold text-gray-900">{getName(exp.jobTitle) || exp.job_title_name}</h4>
+                      <h4 className="font-bold text-gray-900">{getName(exp.jobTitle, lang) || exp.job_title_name}</h4>
                       <p className="text-sm text-gray-600 font-medium">{exp.company}</p>
                     </div>
                     <div className="text-sm text-gray-500">
@@ -235,7 +235,7 @@ const UserProfile: React.FC = () => {
                 <div className="flex flex-wrap gap-2">
                   {profile.skills.map((skill: any, idx: number) => (
                     <span key={idx} className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-medium">
-                      {getName(skill)}
+                      {getName(skill, lang)}
                     </span>
                   ))}
                 </div>
@@ -251,7 +251,7 @@ const UserProfile: React.FC = () => {
                 <div className="space-y-2">
                   {profile.lang.map((langItem: any, idx: number) => (
                     <div key={idx} className="flex justify-between items-center p-2 bg-gray-50 rounded border border-gray-100">
-                      <span className="font-medium text-gray-800">{getName(langItem)}</span>
+                      <span className="font-medium text-gray-800">{getName(langItem, lang)}</span>
                       <span className="text-xs px-2 py-0.5 bg-gray-200 text-gray-600 rounded-full">
                         {langItem.proficiency_en_name} {/* Proficiency usually standard names? Or need translation? */}
                         {/* Using proficiency_en_name for now, or check for ar_name if exists */}

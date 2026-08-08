@@ -22,6 +22,8 @@ import MattlobSpinner from "../../../Containers/MattlobSpinners"
 import DeleteModal from "../../../Containers/DeleteModal"
 import PService from "../PublicService.tsx/PService"
 
+import { getName, toArabicNumbers } from '../../../Utils/localize';
+import { jsonAuthHeaders } from '../../../Utils/authHeaders';
 const History = () => {
   const navigate = useNavigate();
   const token = useSelector((state: RootState) => state.token.token)
@@ -46,9 +48,6 @@ const History = () => {
   const dispatch: AppDispatch = useDispatch()
   const isDark = useSelector((state: RootState) => state.isDark.isDark)
   const [loading, setLoading] = useState(false);
-  const getName = (obj: any, lang: string) => {
-    return obj?.[`${lang}_name`] || obj?.en_name || obj?.ar_name || '';
-  };
 
   const [expr, setExpr] = useState<IExperience>(() => ({
     role: {},
@@ -108,25 +107,6 @@ const History = () => {
     if (name === "present") setWorkTo(checked ? t("Present") : "");
   };
 
-  const toArabicNumbers = (input: string | number) => {
-    const enToArMap: Record<string, string> = {
-      "0": "٠",
-      "1": "١",
-      "2": "٢",
-      "3": "٣",
-      "4": "٤",
-      "5": "٥",
-      "6": "٦",
-      "7": "٧",
-      "8": "٨",
-      "9": "٩"
-    };
-
-    return input
-      .toString()
-      .replace(/[0-9]/g, (d) => enToArMap[d]);
-  };
-
   const handleChangeCity = async (field: keyof IExperience, value: number) => {
     const findCity = governs.find((city) => city.id === value);
     await getProvinces(value);
@@ -179,10 +159,7 @@ const History = () => {
       setLoading(false)
     } else {
       const res = await axiosInst.post('api/CV_Users/AddUserDateToTemplate', mapResumeToICVData(), {
-        headers: {
-          'Content-Type': `application/json`,
-          'Authorization': `Bearer ${token}`
-        }
+        headers: jsonAuthHeaders(token)
       })
       if (res.status === 200) {
         navigate('/build-resume/add-skills')
@@ -520,8 +497,6 @@ const History = () => {
     navigate('/login')
   }
 
-
-
   const handleJobTitle = async (value: any) => {
     if (!value) return;
     setLoadingJobTitle(true)
@@ -588,9 +563,6 @@ const History = () => {
 
     setExpr(updatedResume);
   };
-
-
-
 
   return (
     <div className={`min-h-screen relative w-full transition-colors duration-300 ${isDark ? "bg-gray-900 text-white" : "bg-gray-50 text-black"}`}>
@@ -1157,8 +1129,6 @@ const History = () => {
 
           </> : selectedTab === "volunteers" ? <Volunteers resumeData={resumeData} setResumeData={setResumeData} /> : <PService resumeData={resumeData} setResumeData={setResumeData} />}
 
-
-
         </div>
 
         {showPreview ? (
@@ -1177,8 +1147,6 @@ const History = () => {
             </div>
           </div>
         ) : null}
-
-
 
       </div>
       <div

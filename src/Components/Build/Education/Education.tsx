@@ -19,6 +19,8 @@ import { removeCookie } from "../../../Utils/cookies"
 import MattlobSpinner from "../../../Containers/MattlobSpinners"
 import DeleteModal from "../../../Containers/DeleteModal"
 
+import { getName, toArabicNumbers } from '../../../Utils/localize';
+import { jsonAuthHeaders } from '../../../Utils/authHeaders';
 const Education = () => {
   const navigate = useNavigate()
   const dispatch: AppDispatch = useDispatch()
@@ -39,10 +41,7 @@ const Education = () => {
   const [Insts, setInsts] = useState<IQualifs[]>([]);
   const [loadingUnivsOrInsts, setLoadingUnivsOrInsts] = useState(false);
   const [loading, setLoading] = useState(false);
-  const getName = (obj: any, lang: string) => {
-    return obj?.[`${lang}_name`] || obj?.en_name || obj?.ar_name || '';
-  };
-  const [edu, setEdu] = useState<IEducation>({
+    const [edu, setEdu] = useState<IEducation>({
     id: 0,
     edu_level: "",
     university: {},
@@ -62,9 +61,6 @@ const Education = () => {
   const [tempId, setTempId] = useState(0);
   const workYears = Array.from({ length: 2025 - 1990 + 1 }, (_, i) => 1990 + i);
 
-
-
-
   const handleChangeCountry = async (field: keyof IEducation, value: number) => {
     let findObj;
     if (field === "country") {
@@ -79,26 +75,6 @@ const Education = () => {
     })
 
   };
-
-  const toArabicNumbers = (input: string | number) => {
-    const enToArMap: Record<string, string> = {
-      "0": "٠",
-      "1": "١",
-      "2": "٢",
-      "3": "٣",
-      "4": "٤",
-      "5": "٥",
-      "6": "٦",
-      "7": "٧",
-      "8": "٨",
-      "9": "٩"
-    };
-
-    return input
-      .toString()
-      .replace(/[0-9]/g, (d) => enToArMap[d]);
-  };
-
 
   const handleEduChange = async (field: keyof IEducation, value: any) => {
     if (field === "edu_level") {
@@ -156,8 +132,6 @@ const Education = () => {
     { value: "mixed", label: "Mixed/Hybrid" },
   ];
 
-
-
   const mapResumeToICVData = (): ICVData => {
     const tempId = Number(localStorage.getItem('tempId'))
     return {
@@ -209,9 +183,6 @@ const Education = () => {
 
     setErrors(educErrors);
   }, [edu, t]);
-
-
-
 
   const addEducation = () => {
     const newErrors: Partial<Record<keyof IEducation, string>> = {};
@@ -417,10 +388,7 @@ const Education = () => {
         setLoading(false)
       } else {
         const res = await axiosInst.post('api/CV_Users/AddUserDateToTemplate', mapResumeToICVData(), {
-          headers: {
-            'Content-Type': `application/json`,
-            'Authorization': `Bearer ${token}`
-          }
+          headers: jsonAuthHeaders(token)
         })
         if (res.status === 200) {
           navigate('/build-resume/work-history')
@@ -431,8 +399,6 @@ const Education = () => {
 
     }
 
-
-
   };
 
   const handleLogout = () => {
@@ -440,8 +406,6 @@ const Education = () => {
     dispatch(clearFoundUser());
     navigate('/login')
   }
-
-
 
   useEffect(() => {
     getAllEduLevels();
@@ -459,10 +423,7 @@ const Education = () => {
       setUniveristies([]);
       setInsts([]);
       const res = await axiosInst.get('/api/Common/GetUniversityInstituteByEducationType', {
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
+        headers: jsonAuthHeaders(token),
         params: { id: levelId },
       });
 
@@ -493,10 +454,7 @@ const Education = () => {
 
   const getAllEduTypes = async () => {
     const res = await axiosInst.get('/api/Common/GetAllEducation', {
-      headers: {
-        'Content-Type': `application/json`,
-        'Authorization': `Bearer ${token}`
-      }
+      headers: jsonAuthHeaders(token)
     });
     if (res) {
       setCollege(res.data.data);
@@ -506,10 +464,7 @@ const Education = () => {
   };
   const getAllEduLevels = async () => {
     const res = await axiosInst.get('/api/Common/GetAllEducationType', {
-      headers: {
-        'Content-Type': `application/json`,
-        'Authorization': `Bearer ${token}`
-      }
+      headers: jsonAuthHeaders(token)
     });
     if (res) {
       setQualifs(res.data.data);
@@ -519,10 +474,7 @@ const Education = () => {
   };
   const getSpecialitiesOfCollege = async (collegeId?: number) => {
     const res = await axiosInst.get(`/api/Common/GetSpecialtyByEduId?facultyId=${collegeId}`, {
-      headers: {
-        'Content-Type': `application/json`,
-        'Authorization': `Bearer ${token}`
-      }
+      headers: jsonAuthHeaders(token)
     });
     if (res) {
       setSpecialities(res.data.data);
@@ -532,10 +484,7 @@ const Education = () => {
   };
   const getSpecialitiesOfInstitute = async (instituteId?: number) => {
     const res = await axiosInst.get(`/api/Common/GetSpecialtyByEduId?instituteId=${instituteId}`, {
-      headers: {
-        'Content-Type': `application/json`,
-        'Authorization': `Bearer ${token}`
-      }
+      headers: jsonAuthHeaders(token)
     });
     if (res) {
       setSpecialities(res.data.data);
@@ -544,14 +493,9 @@ const Education = () => {
     }
   };
 
-
-
   const getCountries = async () => {
     await axiosInst.get('/api/Common/GetAllCountries', {
-      headers: {
-        'Content-Type': `application/json`,
-        'Authorization': `Bearer ${token}`
-      }
+      headers: jsonAuthHeaders(token)
     }).then((res) => {
       setCountries(res.data.data)
     })

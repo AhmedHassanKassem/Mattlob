@@ -15,6 +15,7 @@ import Input from "../../Containers/Input";
 import { EditProps } from "./AddUserEdu";
 
 
+import { getName } from '../../Utils/localize';
 const AddUserSkills: FC<EditProps> = ({ token, skills, languages }) => {
     const { t } = useTranslation();
     const dispatch: AppDispatch = useDispatch();
@@ -133,11 +134,6 @@ const AddUserSkills: FC<EditProps> = ({ token, skills, languages }) => {
         });
     };
 
-
-
-    const getName = (obj: any, lang: string) => {
-        return obj?.[`${lang}_name`] || obj?.en_name || obj?.ar_name || "";
-    };
 
     const getSuggestions = async (search: string) => {
         if (!search || search.length < 2) {

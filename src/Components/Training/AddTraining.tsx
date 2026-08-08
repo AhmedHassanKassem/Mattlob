@@ -5,7 +5,7 @@ import { useDispatch, useSelector } from "react-redux"
 import { AppDispatch, RootState } from "../../Redux/store"
 import DeleteModal from "../../Containers/DeleteModal"
 import Input from "../../Containers/Input"
-import { ChevronLeft, ChevronRight, PenSquare, Plus, Trash2, TrashIcon, Upload } from "lucide-react"
+import { PenSquare, Plus, Trash2, TrashIcon, Upload } from "lucide-react"
 import { axiosInst } from "../../axios/axios"
 import { toast } from "react-toastify"
 import { getTrainingsAction } from "../../Redux/Training/trainingAction"
@@ -13,6 +13,8 @@ import { Link } from "react-router-dom"
 import { BounceLoader } from "react-spinners"
 import Select from "../../Containers/Select"
 
+import Pagination from '../../containers/Pagination';
+import { jsonAuthHeaders } from '../../Utils/authHeaders';
 const AddTraining = () => {
     const { t } = useTranslation()
     const [cats, setCats] = useState([])
@@ -21,7 +23,6 @@ const AddTraining = () => {
     const pageSize = 10;
     const totalPages = useSelector((state: RootState) => state.pageCount.totalPages)
     const lang = useSelector((state: RootState) => state.lang.lang)
-    const [pageNumbers, setPageNumbers] = useState<any>([]);
     const token = useSelector((state: RootState) => state.token.token)
     const [pageNum, setPageNum] = useState(1)
     const [deleteModal, setDeleteModal] = useState(false)
@@ -198,11 +199,7 @@ const AddTraining = () => {
                 }
                 const res = await axiosInst.put(`/api/Courses/Edit?image_id=${imageId}`, updatedForm,
                     {
-                        headers: {
-                            'Content-Type': `application/json`,
-                            'Authorization': `Bearer ${token}`,
-                            'Accept-Language': lang
-                        }
+                        headers: jsonAuthHeaders(token, { 'Accept-Language': lang })
                     }
                 )
                 if (res.status === 200) {
@@ -213,11 +210,7 @@ const AddTraining = () => {
             } else {
                 const res = await axiosInst.post('/api/Courses/Create', trainingForm,
                     {
-                        headers: {
-                            'Content-Type': `application/json`,
-                            'Authorization': `Bearer ${token}`,
-                            'Accept-Language': lang
-                        }
+                        headers: jsonAuthHeaders(token, { 'Accept-Language': lang })
                     }
 
                 )
@@ -251,48 +244,8 @@ const AddTraining = () => {
             console.error("Error while submitting job:", error);
         }
     }
-    const range = (start: number, end: number): number[] => {
-        return Array.from({ length: end - start + 1 }, (_, i) => start + i);
-    };
-    const getPageNumbers = (
-        pageNum: number,
-        totalPages: number
-    ): (number | string)[] => {
-        let nums: (number | string)[] = [];
 
-        if (totalPages <= 5) {
-            nums = Array.from({ length: totalPages }, (_, index) => index + 1);
-        } else {
-            nums.push(1);
 
-            if (pageNum > 3) {
-                nums.push("...");
-            }
-
-            if (pageNum >= totalPages - 2) {
-                nums.push(...range(Math.max(totalPages - 3, 2), totalPages - 1));
-            } else {
-                nums.push(
-                    ...range(
-                        Math.max(pageNum - 1, 2),
-                        Math.min(pageNum + 1, totalPages - 1)
-                    )
-                );
-            }
-
-            if (pageNum < totalPages - 2) {
-                nums.push("...");
-            }
-
-            nums.push(totalPages);
-        }
-
-        return nums;
-    };
-    useEffect(() => {
-        const updatedPageNumbers = getPageNumbers(pageNum!, totalPages);
-        setPageNumbers(updatedPageNumbers);
-    }, [pageNum, totalPages]);
     const getTrainingById = (trainingId: number) => {
 
         setTrainingId(trainingId!)
@@ -322,10 +275,7 @@ const AddTraining = () => {
     const getAllCats = async () => {
         try {
             const res = await axiosInst.get("/api/Courses/GetAllCat", {
-                headers: {
-                    'Content-Type': `application/json`,
-                    'Authorization': `Bearer ${token}`,
-                }
+                headers: jsonAuthHeaders(token)
             })
             if (res.status === 200) {
                 setCats(res.data.data)
@@ -341,10 +291,7 @@ const AddTraining = () => {
     const deleteTraining = async () => {
         const res = await axiosInst.delete(`/api/Courses/Delete?id=${trainingId}`
             , {
-                headers: {
-                    'Content-Type': `application/json`,
-                    'Authorization': `Bearer ${token}`
-                }
+                headers: jsonAuthHeaders(token)
             }
 
         )
@@ -494,10 +441,6 @@ const AddTraining = () => {
                             </div>
                         </div>
 
-
-
-
-
                     </div>
                     {errors.courseImage && (
                         <p className="mt-2 text-sm text-red-600">{errors.courseImage}</p>
@@ -640,59 +583,12 @@ const AddTraining = () => {
 
 
                         {/* Pagination controls */}
-                        <div className="flex items-center">
-                            {/* Previous button */}
-                            <button
-                                className={`flex items-center justify-center h-10 w-10 rounded-lg mr-2 transition-colors duration-200 ${pageNum > 1
-                                    ? "text-gray-600 hover:bg-sky-50 hover:text-sky-600 border border-gray-200"
-                                    : "text-gray-300 cursor-not-allowed border border-gray-100"
-                                    }`}
-                                onClick={() => pageNum > 1 && setPageNum(pageNum - 1)}
-                                disabled={pageNum === 1}
-                                aria-label="Previous page"
-                            >
-                                {lang === "en" ? <ChevronLeft className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
-                            </button>
-                            <div className="flex items-center space-x-1">
-                                {pageNumbers.map((pageNo: string, index: number) => (
-                                    <button
-                                        key={index}
-                                        className={`flex items-center justify-center h-10 w-10 rounded-lg mx-1 transition-all duration-200 ${Number(pageNo) === pageNum
-                                            ? "bg-sky-600 text-white font-medium shadow-sm"
-                                            : pageNo === "..."
-                                                ? "text-gray-400 cursor-default"
-                                                : "text-gray-700 hover:bg-sky-50 hover:text-sky-600 border border-gray-200"
-                                            }`}
-                                        onClick={() => {
-                                            if (pageNo !== "...") {
-                                                setPageNum(Number(pageNo));
-                                                localStorage.setItem("page", pageNo.toString());
-                                            }
-                                        }}
-                                        disabled={pageNo === "..."}
-                                    >
-                                        <span dir="rtl">
-                                            {typeof pageNo === "string"
-                                                ? pageNo.toLocaleString()
-                                                : pageNo}
-                                        </span>
-                                    </button>
-                                ))}
-                            </div>
-                            <button
-                                className={`flex items-center justify-center h-10 w-10 rounded-lg ml-2 transition-colors duration-200 ${pageNum < totalPages
-                                    ? "text-gray-600 hover:bg-sky-50 hover:text-sky-600 border border-gray-200"
-                                    : "text-gray-300 cursor-not-allowed border border-gray-100"
-                                    }`}
-                                onClick={() =>
-                                    pageNum < totalPages && setPageNum(pageNum + 1)
-                                }
-                                disabled={pageNum === totalPages}
-                                aria-label="Next page"
-                            >
-                                {lang === "en" ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
-                            </button>
-                        </div>
+                        <Pagination
+                          pageNum={pageNum}
+                          totalPages={totalPages}
+                          setPageNum={setPageNum}
+                          lang={lang}
+                        />
                     </div>
                 </div>
             </div>

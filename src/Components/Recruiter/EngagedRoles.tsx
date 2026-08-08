@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Briefcase, Check, ChevronLeft, ChevronRight, User, X } from 'lucide-react';
+import { Briefcase, Check, User, X } from 'lucide-react';
 import ButtonSelect from '../../Containers/ButtonSelect';
 import { useDispatch, useSelector } from 'react-redux';
 import { AppDispatch, RootState } from '../../Redux/store';
@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { BounceLoader } from 'react-spinners';
 
 
+import Pagination from '../../containers/Pagination';
 const EngagedRoles = () => {
   const [keywordSearch, setKeywordSearch] = useState('');
   const [employerSearch, setEmployerSearch] = useState('');
@@ -25,56 +26,15 @@ const EngagedRoles = () => {
   const [pageNum, setPageNum] = useState(1);
   const [jobId, setJobId] = useState(0);
   const pageSize = 5
-  const [pageNumbers, setPageNumbers] = useState<any>([]);
   const [selectedCands, setSelectedCands] = useState<ICandidate[]>([]);
   const { t } = useTranslation()
-
-
 
   useEffect(() => {
     dispatch(getEngagedRoles(pageNum, pageSize))
     getAllCands()
   }, [dispatch])
 
-  const range = (start: number, end: number): number[] => {
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
-  };
 
-  const getPageNumbers = (
-    pageNum: number,
-    totalPages: number
-  ): (number | string)[] => {
-    let nums: (number | string)[] = [];
-
-    if (totalPages <= 5) {
-      nums = Array.from({ length: totalPages }, (_, index) => index + 1);
-    } else {
-      nums.push(1);
-
-      if (pageNum > 3) {
-        nums.push("...");
-      }
-
-      if (pageNum >= totalPages - 2) {
-        nums.push(...range(Math.max(totalPages - 3, 2), totalPages - 1));
-      } else {
-        nums.push(
-          ...range(
-            Math.max(pageNum - 1, 2),
-            Math.min(pageNum + 1, totalPages - 1)
-          )
-        );
-      }
-
-      if (pageNum < totalPages - 2) {
-        nums.push("...");
-      }
-
-      nums.push(totalPages);
-    }
-
-    return nums;
-  };
 
   const actionsList = [
     t("Submit candidate"),
@@ -99,10 +59,6 @@ const EngagedRoles = () => {
       console.error(error);
     }
   };
-  useEffect(() => {
-    const updatedPageNumbers = getPageNumbers(pageNum!, totalPages);
-    setPageNumbers(updatedPageNumbers);
-  }, [pageNum, totalPages]);
 
   const handleSelectAction = (value: string, jobId: number) => {
     if (value === t("Submit candidate")) {
@@ -408,71 +364,17 @@ const EngagedRoles = () => {
               </tbody>
             </table>
 
-
-
             {/* Pagination */}
             <div className="flex  justify-between items-center gap-4 p-5 bg-white border-t border-gray-100 rounded-b-lg mb-10">
 
 
               {/* Pagination controls */}
-              <div className="flex items-center">
-                {/* Previous button */}
-                <button
-                  className={`flex items-center justify-center h-10 w-10 rounded-lg mr-2 transition-colors duration-200 ${pageNum > 1
-                    ? "text-gray-600 hover:bg-sky-50 hover:text-sky-600 border border-gray-200"
-                    : "text-gray-300 cursor-not-allowed border border-gray-100"
-                    }`}
-                  onClick={() => pageNum > 1 && setPageNum(pageNum - 1)}
-                  disabled={pageNum === 1}
-                  aria-label="Previous page"
-                >
-                  {lang === "en" ? <ChevronLeft className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
-                </button>
-
-                {/* Page numbers */}
-                <div className="flex items-center space-x-1">
-                  {pageNumbers.map((pageNo: string, index: number) => (
-                    <button
-                      key={index}
-                      className={`flex items-center justify-center h-10 w-10 rounded-lg mx-1 transition-all duration-200 ${Number(pageNo) === pageNum
-                        ? "bg-sky-600 text-white font-medium shadow-sm"
-                        : pageNo === "..."
-                          ? "text-gray-400 cursor-default"
-                          : "text-gray-700 hover:bg-sky-50 hover:text-sky-600 border border-gray-200"
-                        }`}
-                      onClick={() => {
-                        if (pageNo !== "...") {
-                          setPageNum(Number(pageNo));
-                          localStorage.setItem("page", pageNo.toString());
-                        }
-                      }}
-                      disabled={pageNo === "..."}
-                    >
-                      <span dir="rtl">
-                        {typeof pageNo === "string"
-                          ? pageNo.toLocaleString()
-                          : pageNo}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-
-                {/* Next button */}
-                <button
-                  className={`flex items-center justify-center h-10 w-10 rounded-lg ml-2 transition-colors duration-200 ${pageNum < totalPages
-                    ? "text-gray-600 hover:bg-sky-50 hover:text-sky-600 border border-gray-200"
-                    : "text-gray-300 cursor-not-allowed border border-gray-100"
-                    }`}
-                  onClick={() =>
-                    pageNum < totalPages && setPageNum(pageNum + 1)
-                  }
-                  disabled={pageNum === totalPages}
-                  aria-label="Next page"
-                >
-                  {lang === "en" ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
-
-                </button>
-              </div>
+              <Pagination
+                pageNum={pageNum}
+                totalPages={totalPages}
+                setPageNum={setPageNum}
+                lang={lang}
+              />
             </div>
           </div>
         </div>
