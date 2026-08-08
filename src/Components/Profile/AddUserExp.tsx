@@ -14,6 +14,7 @@ import { getUserProfileAction } from "../../Redux/GetUserProfile/getUserProfileA
 import { Edit, Trash2, PlusCircle } from "lucide-react";
 import { ClipLoader } from "react-spinners";
 import Button from "../../Containers/Button";
+import { getErrorMessage, logError } from "../../Utils/errors";
 
 const AddUserExp: FC<EditProps> = ({ token, experience }) => {
   const [jobTitleSearch, setJobTitleSearch] = useState("");
@@ -81,7 +82,8 @@ const AddUserExp: FC<EditProps> = ({ token, experience }) => {
       setJobTitles(res.data.data || []);
       setShowJobTitles(true);
     } catch (error) {
-      console.error(error);
+      logError('AddUserExp.getJobTitles', error);
+      setJobTitles([]);
     } finally {
       setLoadingJobTitle(false);
     }
@@ -197,8 +199,8 @@ const AddUserExp: FC<EditProps> = ({ token, experience }) => {
       dispatch(getUserProfileAction(token!))
       setExpId(0);
     } catch (error) {
-      console.error("Error in addExperience:", error);
-      toast.error(t("Something went wrong"));
+      logError('AddUserExp.addExperience', error);
+      toast.error(getErrorMessage(error, t("Something went wrong")));
     } finally {
       setLoading(false);
     }
@@ -209,7 +211,7 @@ const AddUserExp: FC<EditProps> = ({ token, experience }) => {
       const res = await axiosInst.get(`/api/Common/GetAllGovernmentByCountryId?countryId=${counId}`);
       setGoverns(res.data.data || []);
     } catch (err) {
-      console.error("Failed to load governments", err);
+      logError('AddUserExp.getGoverns', err);
       setGoverns([]);
     }
   };
@@ -219,7 +221,8 @@ const AddUserExp: FC<EditProps> = ({ token, experience }) => {
       const res = await axiosInst.get('/api/Common/GetAllCountries');
       setCountries(res.data.data);
     } catch (err) {
-      console.error(err);
+      logError('AddUserExp.getCountries', err);
+      setCountries([]);
     }
   }
 
@@ -286,8 +289,8 @@ const AddUserExp: FC<EditProps> = ({ token, experience }) => {
         dispatch(getUserProfileAction(token!))
       }
     } catch (error) {
-      console.log(error);
-
+      logError('AddUserExp.handleDelete', error);
+      toast.error(getErrorMessage(error, t("Failed to delete")));
     }
 
 

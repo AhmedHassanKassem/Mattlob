@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { axiosInst } from '../../../axios/axios';
 import { toast } from 'react-toastify';
 import { ICandidate } from '../../../Interfaces/interface';
+import { getErrorMessage, logError } from '../../../Utils/errors';
 
 
 
@@ -44,7 +45,8 @@ const AllCandidates = () => {
         setCandidates(res.data.data)
       }
     } catch (error) {
-
+      logError('AllCandidates.getAllCandidateRoles', error);
+      toast.error(getErrorMessage(error, t("Failed to load candidates")));
     }
   }
   useEffect(() => {
@@ -63,7 +65,8 @@ const AllCandidates = () => {
 
       }
     } catch (error) {
-      console.error(error);
+      logError('AllCandidates.disengageJob', error);
+      toast.error(getErrorMessage(error, t("Failed to disengage job")));
     }
   };
   const handleSelectAction = (value: string, jobId: number) => {

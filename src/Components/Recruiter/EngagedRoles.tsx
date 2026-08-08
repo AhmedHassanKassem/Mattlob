@@ -9,6 +9,7 @@ import { axiosInst } from '../../axios/axios';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { BounceLoader } from 'react-spinners';
+import { getErrorMessage, logError } from '../../Utils/errors';
 
 
 const EngagedRoles = () => {
@@ -96,7 +97,8 @@ const EngagedRoles = () => {
 
       }
     } catch (error) {
-      console.error(error);
+      logError('EngagedRoles.disengageJob', error);
+      toast.error(getErrorMessage(error, t("Failed to disengage this job")));
     }
   };
   useEffect(() => {
@@ -142,7 +144,8 @@ const EngagedRoles = () => {
         getAllCands();
       }
     } catch (err) {
-      toast.error('Something went wrong while adding candidate');
+      logError('EngagedRoles.addCandidate', err);
+      toast.error(getErrorMessage(err, t('Something went wrong while adding candidate')));
     } finally {
       setLoadingSubmit(false);
     }
@@ -160,7 +163,8 @@ const EngagedRoles = () => {
         getAllCands();
       }
     } catch (err) {
-      toast.error('Something went wrong while deleting candidate');
+      logError('EngagedRoles.deleteCandidate', err);
+      toast.error(getErrorMessage(err, t('Something went wrong while deleting candidate')));
     } finally {
       setLoadingSubmit(false); // ✅ نهاية التحميل
     }

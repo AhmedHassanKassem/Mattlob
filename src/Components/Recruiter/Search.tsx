@@ -12,6 +12,7 @@ import { toast } from "react-toastify";
 import { BeatLoader, ClipLoader } from "react-spinners";
 import { useTranslation } from "react-i18next";
 import Select from "../../Containers/Select";
+import { getErrorMessage, logError } from "../../Utils/errors";
 
 const SearchRoles = () => {
   const [searchKeyword, setSearchKeyword] = useState('');
@@ -81,7 +82,8 @@ const {t} = useTranslation()
 
       }
     } catch (error) {
-      console.error(error);
+      logError('Search.engageJob', error);
+      toast.error(getErrorMessage(error, t("Failed to engage this job")));
     } finally {
 
 
@@ -103,7 +105,8 @@ const {t} = useTranslation()
         );
       }
     } catch (error) {
-      console.error(error);
+      logError('Search.disengageJob', error);
+      toast.error(getErrorMessage(error, t("Failed to disengage this job")));
     } finally {
 
       setLoadingEngage(null);

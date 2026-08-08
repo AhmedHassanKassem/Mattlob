@@ -1,10 +1,11 @@
-import { GET_PROFILE, SET_LOADING_PROFILE } from "./getUserProfileAction";
+import { GET_PROFILE, GET_PROFILE_FAILED, SET_LOADING_PROFILE } from "./getUserProfileAction";
 
 
 
 const initialState = {
   profile: null,
   loading : true,
+  error : null as string | null,
 };
 
 export const getUserProfileReducer = (state = initialState , action : {type : any , payload : any})=>{
@@ -13,13 +14,22 @@ export const getUserProfileReducer = (state = initialState , action : {type : an
     return{
      ...state,
      profile : action.payload,
-     loading : false
+     loading : false,
+     error : null
     }
 
     case SET_LOADING_PROFILE : 
     return {
         ...state,
-        loading : true
+        loading : true,
+        error : null
+    }
+
+    case GET_PROFILE_FAILED : 
+    return {
+        ...state,
+        loading : false,
+        error : action.payload
     }
      default:
       return state;

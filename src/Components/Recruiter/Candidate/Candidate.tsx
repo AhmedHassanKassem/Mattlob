@@ -11,6 +11,7 @@ import { useSelector } from "react-redux";
 import { RootState } from "../../../Redux/store";
 import { useNavigate } from "react-router-dom";
 import { HashLoader } from "react-spinners";
+import { getErrorMessage, logError } from "../../../Utils/errors";
 
 const Candidate = () => {
     const token = useSelector((state: RootState) => state.token.token)
@@ -202,7 +203,8 @@ const Candidate = () => {
             getAllCandsList()
             setCanModal(!canModal)
         } catch (error) {
-            console.error("Error while submitting job:", error);
+            logError('Candidate.submitCandidate', error);
+            toast.error(getErrorMessage(error, t("Failed to save the candidate")));
         }
     };
 

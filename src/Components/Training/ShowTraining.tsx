@@ -16,6 +16,7 @@ import { BounceLoader } from 'react-spinners';
 import Button from '../../Containers/Button';
 import { toast } from 'react-toastify';
 import Share from '../../Containers/Share';
+import { getErrorMessage, logError } from '../../Utils/errors';
 declare global {
     interface Window {
         Vimeo: any;
@@ -72,8 +73,8 @@ const ShowTraining = () => {
                 );
             }
         } catch (error) {
-            console.log(error);
-
+            logError('ShowTraining.getCourse', error);
+            toast.error(getErrorMessage(error, t("Failed to load the training")));
         } finally {
             setLoadingVideo(false)
         }
@@ -174,8 +175,8 @@ const ShowTraining = () => {
                 notes: ""
             })
         } catch (error) {
-            console.log(error);
-
+            logError('ShowTraining.rateCourse', error);
+            toast.error(getErrorMessage(error, t("Failed to submit your review")));
         } finally {
             setLoadingVideo(false)
         }

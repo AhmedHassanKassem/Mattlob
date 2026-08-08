@@ -6,6 +6,7 @@ import { RootState } from '../../Redux/store';
 import { useTranslation } from 'react-i18next';
 import { ICompanyProfile } from '../../Interfaces/interface';
 import { axiosInst } from '../../axios/axios';
+import { logError } from '../../Utils/errors';
 
 // interface Job {
 //   id: number;
@@ -50,7 +51,7 @@ const CompanyProfile: React.FC = () => {
         }
      
       } catch (error) {
-        console.error('Error fetching company profile:', error);
+        logError('CompanyProfile.fetchProfile', error);
       } finally {
         setLoading(false);
       }

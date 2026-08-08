@@ -13,6 +13,7 @@ import { ICountry, ICVData, IResume, IVolunteer } from "../../../Interfaces/inte
 import { axiosInst } from "../../../axios/axios"
 import { toast } from "react-toastify"
 import DeleteModal from "../../../Containers/DeleteModal"
+import { getErrorMessage, logError, safeJsonParse } from "../../../Utils/errors"
 
 
 interface VolunteersProps {
@@ -110,14 +111,19 @@ const Volunteers = ({ resumeData, setResumeData }: VolunteersProps) => {
 
   };
   const getCountries = async () => {
-    await axiosInst.get('/api/Common/GetAllCountries', {
-      headers: {
-        'Content-Type': `application/json`,
-        'Authorization': `Bearer ${token}`
-      }
-    }).then((res) => {
-      setCountries(res.data.data)
-    })
+    try {
+      const res = await axiosInst.get('/api/Common/GetAllCountries', {
+        headers: {
+          'Content-Type': `application/json`,
+          'Authorization': `Bearer ${token}`
+        }
+      })
+      setCountries(res.data.data || [])
+    } catch (err) {
+      logError('Volunteers.getCountries', err)
+      setCountries([])
+      toast.error(getErrorMessage(err, t("Failed to load countries")))
+    }
   }
 
   const getGoverns = async (counId: number) => {
@@ -125,7 +131,7 @@ const Volunteers = ({ resumeData, setResumeData }: VolunteersProps) => {
       const res = await axiosInst.get(`/api/Common/GetAllGovernmentByCountryId?countryId=${counId}`);
       setGoverns(res.data.data || []);
     } catch (err) {
-      console.error("Failed to load governments", err);
+      logError('Volunteers.getGoverns', err);
       setGoverns([]);
     }
   };
@@ -213,6 +219,9 @@ const Volunteers = ({ resumeData, setResumeData }: VolunteersProps) => {
             if (res.status === 200) {
               volId > 0 ? toast.success(t("Volunteer updated successfully")) : toast.success(t("Volunteer added successfully"))
             }
+          }).catch((err) => {
+            logError('Volunteers.saveVolunteer', err)
+            toast.error(getErrorMessage(err, t("Failed to save volunteer")))
           });
 
           localStorage.setItem("resumeData", JSON.stringify(updatedResume));
@@ -237,7 +246,8 @@ const Volunteers = ({ resumeData, setResumeData }: VolunteersProps) => {
         setVolId(0);
       }
     } catch (error) {
-      console.error("Error in addVol:", error);
+      logError('Volunteers.addVol', error);
+      toast.error(getErrorMessage(error, t("Failed to save volunteer")));
     }
   };
 
@@ -277,7 +287,7 @@ const Volunteers = ({ resumeData, setResumeData }: VolunteersProps) => {
 
 
   useEffect(() => {
-    const myTempId = JSON.parse(localStorage.getItem('tempId') || '0');
+    const myTempId = safeJsonParse<number>(localStorage.getItem('tempId'), 0, 'Volunteers.tempId');
     if (myTempId)
       setTempId(myTempId)
   }, []);

@@ -1,4 +1,4 @@
-import { GET_ENGAGED_ROLES, SET_LOADING_DATA } from "./getEngagedJobs";
+import { GET_ENGAGED_ROLES, GET_ENGAGED_ROLES_FAILED, SET_LOADING_DATA } from "./getEngagedJobs";
 
 
 
@@ -6,6 +6,7 @@ import { GET_ENGAGED_ROLES, SET_LOADING_DATA } from "./getEngagedJobs";
 const initialState = {
   engagedRoles:[],
   loading : true,
+  error : null as string | null,
 };
 
 export const getEngagedRolesReducer = (state = initialState , action : {type : any , payload : any})=>{
@@ -14,13 +15,22 @@ export const getEngagedRolesReducer = (state = initialState , action : {type : a
     return{
      ...state,
      engagedRoles : action.payload,
-     loading : false
+     loading : false,
+     error : null
     }
 
     case SET_LOADING_DATA : 
     return {
         ...state,
-        loading : true
+        loading : true,
+        error : null
+    }
+
+    case GET_ENGAGED_ROLES_FAILED : 
+    return {
+        ...state,
+        loading : false,
+        error : action.payload
     }
      default:
       return state;

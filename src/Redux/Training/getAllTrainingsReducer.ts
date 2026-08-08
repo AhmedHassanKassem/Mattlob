@@ -1,4 +1,4 @@
-import { GET_ALLTRAININGS, SET_LOADING_ALLTRAINING } from "./getAllTrainingsAction";
+import { GET_ALLTRAININGS, GET_ALLTRAININGS_FAILED, SET_LOADING_ALLTRAINING } from "./getAllTrainingsAction";
 
 
 
@@ -6,6 +6,7 @@ import { GET_ALLTRAININGS, SET_LOADING_ALLTRAINING } from "./getAllTrainingsActi
 const initialState = {
   allTrainings:[],
   loading : true,
+  error : null as string | null,
 };
 
 export const getAllTrainingsReducer = (state = initialState , action : {type : any , payload : any})=>{
@@ -14,13 +15,22 @@ export const getAllTrainingsReducer = (state = initialState , action : {type : a
     return{
      ...state,
      allTrainings : action.payload,
-     loading : false
+     loading : false,
+     error : null
     }
 
     case SET_LOADING_ALLTRAINING : 
     return {
         ...state,
-        loading : true
+        loading : true,
+        error : null
+    }
+
+    case GET_ALLTRAININGS_FAILED : 
+    return {
+        ...state,
+        loading : false,
+        error : action.payload
     }
      default:
       return state;

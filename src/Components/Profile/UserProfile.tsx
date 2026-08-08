@@ -6,6 +6,7 @@ import { RootState } from '../../Redux/store';
 import { useTranslation } from 'react-i18next';
 import { IProfile } from '../../Interfaces/interface';
 import { axiosInst } from '../../axios/axios';
+import { logError } from '../../Utils/errors';
 
 const UserProfile: React.FC = () => {
   const { id } = useParams();
@@ -28,7 +29,7 @@ const UserProfile: React.FC = () => {
           setImgUrl(data.user_image?.path || "");
         }
       } catch (error) {
-        console.error('Error fetching profile:', error);
+        logError('UserProfile.fetchProfile', error);
       } finally {
         setLoading(false);
       }

@@ -1,10 +1,11 @@
-import { GET_CVDATA, SET_LOADING_DATA } from "./getCvAction";
+import { GET_CVDATA, GET_CVDATA_FAILED, SET_LOADING_DATA } from "./getCvAction";
 
 
 
 const initialState = {
   cvData:[],
   loading : true,
+  error : null as string | null,
 };
 
 export const getCvDataReducer = (state = initialState , action : {type : any , payload : any})=>{
@@ -13,13 +14,22 @@ export const getCvDataReducer = (state = initialState , action : {type : any , p
     return{
      ...state,
      cvData : action.payload,
-     loading : false
+     loading : false,
+     error : null
     }
 
     case SET_LOADING_DATA : 
     return {
         ...state,
-        loading : true
+        loading : true,
+        error : null
+    }
+
+    case GET_CVDATA_FAILED : 
+    return {
+        ...state,
+        loading : false,
+        error : action.payload
     }
      default:
       return state;

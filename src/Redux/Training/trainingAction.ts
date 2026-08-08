@@ -3,9 +3,11 @@ import { RootState } from "../store";
 import { axiosInst } from "../../axios/axios";
 import { ThunkAction } from "redux-thunk";
 import { setTotalPagesNum } from "../Slices/totalPages";
+import { getErrorMessage, logError } from "../../Utils/errors";
 
 export const SET_LOADING_TRAINING = 'SET_LOADING_TRAINING'
 export const GET_TRAININGS = 'GET_TRAININGS'
+export const GET_TRAININGS_FAILED = 'GET_TRAININGS_FAILED'
 
 
 export const getTrainingsAction = (pageNumber? : number , pageSize? : number , token? : string): ThunkAction<
@@ -26,7 +28,8 @@ return async (dispatch) => {
       dispatch({ type: GET_TRAININGS, payload: res.data.data.items});
     
   } catch (err) {
-    console.error(err);
+    logError('getTrainingsAction', err);
+    dispatch({ type: GET_TRAININGS_FAILED, payload: getErrorMessage(err, 'Failed to load trainings') });
   }
 };
 };

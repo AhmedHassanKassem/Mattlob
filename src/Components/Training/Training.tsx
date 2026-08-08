@@ -8,6 +8,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { AppDispatch, RootState } from '../../Redux/store';
 import { getAllTrainingsAction } from '../../Redux/Training/getAllTrainingsAction';
 import MattlobSpinner from '../../Containers/MattlobSpinners';
+import { logError } from '../../Utils/errors';
 
 const CoursesPage = () => {
 
@@ -59,7 +60,8 @@ const CoursesPage = () => {
         setCats(res.data.data)
       }
     } catch (error) {
-      console.log(error);
+      logError('Training.getAllCats', error);
+      setCats([])
     }
   }
   const getCourseByCatId = async (catId: number) => {
@@ -72,8 +74,8 @@ const CoursesPage = () => {
         setFiltered([])
       }
     } catch (error) {
-      console.log(error);
-
+      logError('Training.getCourseByCatId', error);
+      setFiltered([])
     }
   }
 

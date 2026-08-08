@@ -11,6 +11,7 @@ import { clearFoundUser } from "../../Redux/Slices/userSlice"
 import { removeCookie } from "../../Utils/cookies"
 import { axiosInst } from "../../axios/axios"
 import { getUserProfileAction } from "../../Redux/GetUserProfile/getUserProfileAction"
+import { logError } from "../../Utils/errors"
 
 const Navbar = () => {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -84,6 +85,8 @@ const Navbar = () => {
       document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
       document.body.classList.remove("en", "ar");
       document.body.classList.add(lang);
+    }).catch((error) => {
+      logError("Navbar.changeLanguage", error);
     });
   }, []);
 
